@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.482230
-+ Revised: 	2026/12/23 15:49:17.253512
++ Revised: 	2026/12/23 23:13:17.532499
 -->
 
 Thank you for your interest in contributing.
@@ -93,7 +93,8 @@ bash packaging/ci.sh coverage   # the tests again, with the line gate; needs car
 pg_ctl -D /tmp/kartres-pg stop
 ```
 
-`bash packaging/ci.sh scripts` checks the deployment scripts and units, on Linux only.
+`bash packaging/ci.sh scripts` checks the deployment scripts and units, on Linux only. GitHub runs every part for pull
+requests and releases, not on each push; by hand, `gh workflow run ci.yml --ref <branch>`.
 
 A change to a route changes its golden file in `contract/` and its entry in [docs/api.md](docs/api.md): a test compares
 the three.
