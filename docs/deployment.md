@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.633408
-+ Revised: 	2026/12/23 15:49:17.942478
++ Revised: 	2026/12/23 17:23:51.301159
 -->
 
 # Deploying the server
@@ -19,9 +19,8 @@ each with a BLAKE3 `.b3`, in a draft release. The maintainer signs each binary w
 checks it with `minisign -Vm <binary> -p packaging/linux/release-key.pub`, and publishes the draft with the `.minisig`
 files.
 
-`packaging/linux/release-key.pub` must hold that key's public half. **It isn't set yet:** until its second line is the
-key, `deploy.sh` refuses to deploy. It must be an Ed25519 key: Debian's and Ubuntu's minisign (0.x) can't read the newer
-kind that minisign 2 makes unless told otherwise (`minisign -G -E`).
+`packaging/linux/release-key.pub` holds that key's public half, the same one the app's releases are signed with
+(`kartres-sign keys` in the app's repository prints it).
 
 `bash packaging/ci.sh build` makes the same binary on a Linux machine with `musl-tools` and `b3sum`.
 

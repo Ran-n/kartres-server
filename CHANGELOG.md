@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/23 16:36:01.668398
++ Revised: 	2026/12/23 17:23:51.456845
 -->
 
 # Changelog
@@ -11,6 +11,8 @@ All notable changes to this project are documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-23
 
 ### Added
 
@@ -25,6 +27,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Answers that browsers may read from any origin.
 - Golden files for every route and error, for the app to test against.
 - Deployment scripts for a small Linux server: a hardened systemd unit, nightly backups, and a deploy that checks the signature and rolls back when the new release doesn't answer.
+- Kartres's public release key, which every deploy checks the binary against.
 - Release workflow that builds static Linux binaries for x86_64 and aarch64, each on a machine of its kind.
 
 ### Fixed
