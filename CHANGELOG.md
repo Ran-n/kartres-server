@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/23 23:08:23.309254
++ Revised: 	2026/12/24 00:47:07.007699
 -->
 
 # Changelog
@@ -17,6 +17,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Build attestation for every release binary.
 - Measured memory in the deployment guide, and why systemd's memory limits do nothing on a Raspberry Pi until its memory controller is turned on.
 - The certificate permission (CAA) records an API's name needs when its parent is an alias of another host, in the deployment guide.
+- What to expect in the deployment guide when Cloudflare's only free rate-limiting rule is taken.
 
 ### Changed
 

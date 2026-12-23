@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.633408
-+ Revised: 	2026/12/23 21:14:06.113437
++ Revised: 	2026/12/24 00:47:06.978809
 -->
 
 # Deploying the server
@@ -134,6 +134,8 @@ To publish it: add an ingress rule for the tunnel name, above the tunnel's catch
 `http://127.0.0.1:<port>`; validate and restart the tunnel; check that the other services still answer. Deploy the
 Worker and attach the custom domain. Everything goes through, `/subscription/*` and `/v1/stripe/webhook` included. At
 the edge, rate-limit `/v1/sessions` and `/v1/accounts*`, never the webhook, and turn off caching for `/v1/*`, on both names.
+Cloudflare's free plan has one rate-limiting rule for the whole domain: where another service uses it, the server's own
+limits stand alone.
 
 If `<app>.<domain>` is a CNAME to another host, such as GitHub Pages, that host's CAA records count for `api.<app>.<domain>`
 too, and Cloudflare's certificate stays at `pending_validation` with "CAA records block issuance". Give the API's name CAA
