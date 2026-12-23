@@ -1,0 +1,28 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:20:00.317088
+#+ Revised: 	2026/12/23 15:20:00.317088
+# ------------------------------------------------------------------------------
+
+[package]
+name = "kartres-server-passwords"
+description = "Argon2id password hashing, one at a time, and the random secrets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+kartres-server-accounts.workspace = true
+argon2.workspace = true
+getrandom.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true

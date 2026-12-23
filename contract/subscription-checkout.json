@@ -1,0 +1,17 @@
+{
+  "given": "stripe",
+  "request": {
+    "method": "POST",
+    "path": "/v1/subscription/checkout",
+    "token": "<token>",
+    "body": {
+      "lang": "gl"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "url": "<url>"
+    }
+  }
+}

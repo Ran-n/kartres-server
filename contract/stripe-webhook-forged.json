@@ -1,0 +1,24 @@
+{
+  "given": "a customer",
+  "request": {
+    "method": "POST",
+    "path": "/v1/stripe/webhook",
+    "body": {
+      "type": "customer.subscription.updated",
+      "data": {
+        "object": {
+          "customer": "cus_1"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "bad_signature",
+        "message": "This call isn't signed by Stripe."
+      }
+    }
+  }
+}

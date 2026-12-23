@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/records?limit=501",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "bad_request",
+        "message": "after is a cursor from an earlier answer, or 0, and limit is 1 to 500."
+      }
+    }
+  }
+}

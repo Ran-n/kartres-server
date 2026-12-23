@@ -1,0 +1,53 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:52.135689
+#+ Revised: 	2026/12/23 15:19:52.135689
+# ------------------------------------------------------------------------------
+
+[package]
+name = "kartres-server"
+description = "Kartres's account service: accounts, sign-in, synced preferences, the training log and the subscription"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[dependencies]
+kartres-server-accounts.workspace = true
+kartres-server-api-shared.workspace = true
+kartres-server-api-accounts.workspace = true
+kartres-server-api-export.workspace = true
+kartres-server-api-preferences.workspace = true
+kartres-server-api-records.workspace = true
+kartres-server-api-subscriptions.workspace = true
+kartres-server-database.workspace = true
+kartres-server-passwords.workspace = true
+kartres-server-stripe.workspace = true
+kartres-server-subscriptions.workspace = true
+axum.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+kartres-server-records.workspace = true
+data-encoding.workspace = true
+hmac.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+http-body-util.workspace = true
+sqlx.workspace = true
+tower.workspace = true
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"
+
+[lints]
+workspace = true

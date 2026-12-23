@@ -1,0 +1,16 @@
+{
+  "given": "two records",
+  "request": {
+    "method": "GET",
+    "path": "/v1/records?after=2",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "records": [],
+      "next": 2,
+      "more": false
+    }
+  }
+}

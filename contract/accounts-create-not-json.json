@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v1/accounts"
+  },
+  "response": {
+    "status": 415,
+    "body": {
+      "error": {
+        "code": "not_json",
+        "message": "Send the body as application/json."
+      }
+    }
+  }
+}

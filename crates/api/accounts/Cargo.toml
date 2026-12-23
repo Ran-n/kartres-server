@@ -1,0 +1,26 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:48.814142
+#+ Revised: 	2026/12/23 15:19:48.814142
+# ------------------------------------------------------------------------------
+
+[package]
+name = "kartres-server-api-accounts"
+description = "The account routes: register, sign in and out, recover, change the password, delete"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+kartres-server-accounts.workspace = true
+kartres-server-api-shared.workspace = true
+kartres-server-subscriptions.workspace = true
+axum.workspace = true
+serde.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

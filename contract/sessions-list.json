@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/sessions",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "sessions": [
+        {
+          "device_name": "Laptop",
+          "created_at": "<timestamp>",
+          "last_used_at": "<timestamp>",
+          "current": true
+        }
+      ]
+    }
+  }
+}

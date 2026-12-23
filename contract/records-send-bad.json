@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v1/records",
+    "token": "<token>",
+    "body": {
+      "records": [
+        {
+          "id": "0193f0a0-7c4e-7000-8000-000000000001",
+          "at": 1800000000,
+          "event": {
+            "kind": "started"
+          }
+        },
+        {
+          "id": "0193f0a0-7c4e-7000-8000-000000000002",
+          "at": 1800000060,
+          "event": [
+            "not",
+            "an",
+            "object"
+          ]
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "bad_record",
+        "message": "Record \"0193f0a0-7c4e-7000-8000-000000000002\" was refused: its event must be a JSON object."
+      }
+    }
+  }
+}

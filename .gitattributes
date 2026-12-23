@@ -1,0 +1,13 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:47.900028
+#+ Revised: 	2026/12/23 16:22:12.008963
+# ------------------------------------------------------------------------------
+
+# every text file is LF in the repository and in a checkout, as the tools write them (the About section's Breren
+# logo must stay byte-identical to the original); Windows command scripts keep CRLF
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+# the license text is kept byte for byte
+LICENSE -text whitespace=cr-at-eol

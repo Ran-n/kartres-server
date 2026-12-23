@@ -1,0 +1,20 @@
+{
+  "given": "a customer",
+  "request": {
+    "method": "POST",
+    "path": "/v1/stripe/webhook",
+    "send": "signed",
+    "body": {
+      "type": "customer.subscription.updated",
+      "data": {
+        "object": {
+          "customer": "cus_1"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": null
+  }
+}

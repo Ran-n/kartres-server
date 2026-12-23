@@ -1,0 +1,21 @@
+{
+  "given": "a grant",
+  "request": {
+    "method": "GET",
+    "path": "/v1/account",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "username": "ran",
+      "created_at": "<timestamp>",
+      "subscription": {
+        "active": true,
+        "until": "<timestamp>",
+        "renews": false,
+        "source": "granted"
+      }
+    }
+  }
+}

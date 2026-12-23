@@ -1,0 +1,26 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/23 15:19:48.401068
++ Revised: 	2026/12/23 15:19:48.401068
+-->
+
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Accounts with a username, a password and a one-time recovery code: sign in on several devices, sign the others out, recover, change the password and delete the account.
+- Settings kept per account under a revision, so two devices never overwrite each other.
+- Training log: records sent in batches of up to 500, kept once however often they are sent, and read back by a cursor that never misses one.
+- Download of everything held about an account as one JSON file.
+- Subscription through Stripe: the price, a payment page, a page to manage it, and Stripe's signed news of every change.
+- Pages in Galician, English, Spanish, Portuguese, French, German and Esperanto for coming back from Stripe.
+- Commands for the server's owner to grant a subscription for some days and to revoke it.
+- Cancellation of the paid subscription when its account is deleted; if Stripe can't be reached, nothing is deleted.
+- Answers that browsers may read from any origin.
+- Golden files for every route and error, for the app to test against.

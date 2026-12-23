@@ -1,0 +1,17 @@
+{
+  "given": "stripe",
+  "request": {
+    "method": "POST",
+    "path": "/v1/subscription/portal",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "not_subscribed",
+        "message": "This account has never subscribed."
+      }
+    }
+  }
+}

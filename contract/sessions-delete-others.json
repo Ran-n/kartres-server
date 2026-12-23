@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/sessions",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 204,
+    "body": null
+  }
+}

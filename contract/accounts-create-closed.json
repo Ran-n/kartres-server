@@ -1,0 +1,21 @@
+{
+  "given": "no room for accounts",
+  "request": {
+    "method": "POST",
+    "path": "/v1/accounts",
+    "body": {
+      "username": "someone",
+      "password": "correct horse battery",
+      "device_name": "Phone"
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "registration_closed",
+        "message": "This server takes no new accounts."
+      }
+    }
+  }
+}

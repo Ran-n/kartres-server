@@ -1,0 +1,30 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:48.292245
+#+ Revised: 	2026/12/23 15:19:48.292245
+# ------------------------------------------------------------------------------
+
+# Rust build output (keep Cargo.lock once the application exists)
+/target/
+/dist/
+/build/
+**/*.rs.bk
+
+
+*.log
+/coverage/
+*.profraw
+*.profdata
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Editors' temporary copies
+*.tmp.*
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini

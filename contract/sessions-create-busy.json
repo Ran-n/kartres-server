@@ -1,0 +1,21 @@
+{
+  "given": "a busy server",
+  "request": {
+    "method": "POST",
+    "path": "/v1/sessions",
+    "body": {
+      "username": "ran",
+      "password": "correct horse battery",
+      "device_name": "Phone"
+    }
+  },
+  "response": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "busy",
+        "message": "The server is busy; try again in a moment."
+      }
+    }
+  }
+}

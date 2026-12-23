@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/account"
+  },
+  "response": {
+    "status": 405,
+    "body": {
+      "error": {
+        "code": "method_not_allowed",
+        "message": "That method isn't allowed here."
+      }
+    }
+  }
+}

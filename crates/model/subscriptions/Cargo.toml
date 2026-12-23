@@ -1,0 +1,31 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:56.933108
+#+ Revised: 	2026/12/23 15:19:56.933108
+# ------------------------------------------------------------------------------
+
+[package]
+name = "kartres-server-subscriptions"
+description = "Who is subscribed and until when, the webhook's signature, and the payments and store they need"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+kartres-server-accounts.workspace = true
+chrono.workspace = true
+data-encoding.workspace = true
+hmac.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

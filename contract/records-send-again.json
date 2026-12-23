@@ -1,0 +1,32 @@
+{
+  "given": "two records",
+  "request": {
+    "method": "POST",
+    "path": "/v1/records",
+    "token": "<token>",
+    "body": {
+      "records": [
+        {
+          "id": "0193f0a0-7c4e-7000-8000-000000000001",
+          "at": 1800000000,
+          "event": {
+            "kind": "started"
+          }
+        },
+        {
+          "id": "0193f0a0-7c4e-7000-8000-000000000003",
+          "at": 1800000120,
+          "event": {
+            "kind": "ended"
+          }
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "kept": 1
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "given": "two records",
+  "request": {
+    "method": "GET",
+    "path": "/v1/records?after=0&limit=1",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "records": [
+        {
+          "id": "0193f0a0-7c4e-7000-8000-000000000001",
+          "at": 1800000000,
+          "event": {
+            "kind": "started"
+          }
+        }
+      ],
+      "next": 1,
+      "more": true
+    }
+  }
+}

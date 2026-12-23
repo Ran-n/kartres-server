@@ -1,0 +1,20 @@
+{
+  "given": "a subscription",
+  "request": {
+    "method": "POST",
+    "path": "/v1/subscription/checkout",
+    "token": "<token>",
+    "body": {
+      "lang": "gl"
+    }
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "already_subscribed",
+        "message": "This account is already subscribed."
+      }
+    }
+  }
+}

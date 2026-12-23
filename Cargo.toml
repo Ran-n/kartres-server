@@ -1,0 +1,88 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:48.561042
+#+ Revised: 	2026/12/23 15:19:48.561042
+# ------------------------------------------------------------------------------
+
+[workspace]
+resolver = "3"
+members = ["crates/*/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license-file = "LICENSE"
+authors = ["Ran# <ran.hash@proton.me>"]
+publish = false
+
+[workspace.dependencies]
+kartres-server-accounts = { path = "crates/model/accounts" }
+kartres-server-records = { path = "crates/model/records" }
+kartres-server-subscriptions = { path = "crates/model/subscriptions" }
+kartres-server-preferences = { path = "crates/model/preferences" }
+kartres-server-api-export = { path = "crates/api/export" }
+kartres-server-api-records = { path = "crates/api/records" }
+kartres-server-api-subscriptions = { path = "crates/api/subscriptions" }
+kartres-server-api-preferences = { path = "crates/api/preferences" }
+kartres-server-api-shared = { path = "crates/api/shared" }
+kartres-server-api-accounts = { path = "crates/api/accounts" }
+kartres-server-database = { path = "crates/platform/database" }
+kartres-server-passwords = { path = "crates/platform/passwords" }
+kartres-server-stripe = { path = "crates/platform/stripe" }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "password-hash"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query"] }
+# `pure`: no C or assembly; it only hashes 32-byte secrets.
+blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
+data-encoding = "2.11"
+futures-util = { version = "0.3", default-features = false }
+getrandom = "0.4"
+hmac = "0.13"
+# HTTPS to Stripe, with rustls on aws-lc-rs and Mozilla's roots: no OpenSSL, and nothing read from the server.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "form", "query"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["raw_value"] }
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "chrono", "uuid"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+thiserror = "2.0"
+tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "net", "signal", "sync", "time", "macros", "io-util", "process"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+tower-http = { version = "0.6", default-features = false, features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "json", "env-filter", "std"] }
+uuid = { version = "1.30", default-features = false, features = ["std"] }
+webpki-roots = "1.0"
+proptest = "1.12"
+http-body-util = "0.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+# The clean-code limits; their numbers are in clippy.toml. CI runs clippy with `-D warnings`, so each fails it.
+too_many_lines = "warn"
+too_many_arguments = "warn"
+excessive_nesting = "warn"
+fn_params_excessive_bools = "warn"
+struct_excessive_bools = "warn"
+mod_module_files = "warn"
+# An exception is `#[expect(..., reason = "...")]`: `#[allow]` and any lint attribute without a reason are refused.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+opt-level = "s"
+
+# Argon2 at OWASP's minimum takes seconds unoptimised; tests hash many passwords.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

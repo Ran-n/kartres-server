@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/v1/preferences",
+    "token": "<token>",
+    "if_match": "4",
+    "body": {
+      "theme": "light"
+    }
+  },
+  "response": {
+    "status": 412,
+    "body": {
+      "error": {
+        "code": "preferences_changed",
+        "message": "Another device saved first; merge with what it saved and try again."
+      },
+      "current": {
+        "revision": 0,
+        "document": null
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "given": "a subscription, then stripe down",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/account",
+    "token": "<token>",
+    "body": {
+      "password": "correct horse battery"
+    }
+  },
+  "response": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "payments_unavailable",
+        "message": "The service can't reach Stripe; nothing was changed. Try again later."
+      }
+    }
+  }
+}

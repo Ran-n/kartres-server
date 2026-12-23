@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/v1/preferences",
+    "token": "<token>",
+    "if_match": "0",
+    "body": [
+      1,
+      2
+    ]
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "not_an_object",
+        "message": "Preferences are a JSON object."
+      }
+    }
+  }
+}

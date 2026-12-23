@@ -1,0 +1,24 @@
+{
+  "given": "five failed sign-ins",
+  "request": {
+    "method": "POST",
+    "path": "/v1/sessions",
+    "body": {
+      "username": "ran",
+      "password": "correct horse battery",
+      "device_name": "Phone"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "retry-after": "<integer>"
+    },
+    "body": {
+      "error": {
+        "code": "too_many_attempts",
+        "message": "Too many attempts; wait and try again."
+      }
+    }
+  }
+}

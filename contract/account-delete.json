@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/account",
+    "token": "<token>",
+    "body": {
+      "password": "correct horse battery"
+    }
+  },
+  "response": {
+    "status": 204,
+    "body": null
+  }
+}

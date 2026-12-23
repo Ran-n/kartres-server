@@ -1,0 +1,28 @@
+{
+  "given": "a full log",
+  "request": {
+    "method": "POST",
+    "path": "/v1/records",
+    "token": "<token>",
+    "body": {
+      "records": [
+        {
+          "id": "0193f0a0-7c4e-7000-8000-000000000001",
+          "at": 1800000000,
+          "event": {
+            "kind": "started"
+          }
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "account_full",
+        "message": "This account holds as many records as it can."
+      }
+    }
+  }
+}

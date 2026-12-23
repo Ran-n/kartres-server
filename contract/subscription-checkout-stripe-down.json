@@ -1,0 +1,20 @@
+{
+  "given": "stripe down",
+  "request": {
+    "method": "POST",
+    "path": "/v1/subscription/checkout",
+    "token": "<token>",
+    "body": {
+      "lang": "gl"
+    }
+  },
+  "response": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "payments_unavailable",
+        "message": "The service can't reach Stripe; nothing was changed. Try again later."
+      }
+    }
+  }
+}

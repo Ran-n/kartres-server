@@ -1,0 +1,14 @@
+{
+  "given": "a customer",
+  "request": {
+    "method": "POST",
+    "path": "/v1/subscription/portal",
+    "token": "<token>"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "url": "<url>"
+    }
+  }
+}

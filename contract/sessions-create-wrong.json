@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v1/sessions",
+    "body": {
+      "username": "ran",
+      "password": "not the password",
+      "device_name": "Phone"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "wrong_credentials",
+        "message": "The username or password is wrong."
+      }
+    }
+  }
+}

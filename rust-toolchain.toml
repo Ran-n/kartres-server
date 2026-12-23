@@ -1,0 +1,10 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:20:03.292755
+#+ Revised: 	2026/12/23 15:20:03.292755
+# ------------------------------------------------------------------------------
+
+# The pinned compiler: every build, lint and the coverage line gate (cargo coverage) run on it.
+[toolchain]
+channel = "1.95.0"
+components = ["clippy", "rustfmt", "llvm-tools-preview"]

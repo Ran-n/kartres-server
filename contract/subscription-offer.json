@@ -1,0 +1,16 @@
+{
+  "given": "stripe",
+  "request": {
+    "method": "GET",
+    "path": "/v1/subscription/offer"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "available": true,
+      "amount": 299,
+      "currency": "eur",
+      "interval": "month"
+    }
+  }
+}

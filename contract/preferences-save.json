@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/v1/preferences",
+    "token": "<token>",
+    "if_match": "0",
+    "body": {
+      "theme": "light"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "revision": 1
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/v1/preferences",
+    "token": "<token>",
+    "body": {
+      "theme": "light"
+    }
+  },
+  "response": {
+    "status": 428,
+    "body": {
+      "error": {
+        "code": "revision_required",
+        "message": "Send If-Match with the revision these preferences replace."
+      }
+    }
+  }
+}

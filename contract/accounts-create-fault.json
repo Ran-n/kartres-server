@@ -1,0 +1,21 @@
+{
+  "given": "a fault",
+  "request": {
+    "method": "POST",
+    "path": "/v1/accounts",
+    "body": {
+      "username": "someone",
+      "password": "correct horse battery",
+      "device_name": "Phone"
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error": {
+        "code": "internal",
+        "message": "Something went wrong on the server."
+      }
+    }
+  }
+}

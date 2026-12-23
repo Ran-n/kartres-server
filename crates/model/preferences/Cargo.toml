@@ -1,0 +1,26 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:56.104919
+#+ Revised: 	2026/12/23 15:19:56.104919
+# ------------------------------------------------------------------------------
+
+[package]
+name = "kartres-server-preferences"
+description = "Synced preferences: one opaque JSON document per account under a revision, and the store it needs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+kartres-server-accounts.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

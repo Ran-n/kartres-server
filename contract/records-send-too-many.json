@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v1/records",
+    "token": "<token>",
+    "send": {
+      "records": 501
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "too_many_records",
+        "message": "Send at most 500 records at a time."
+      }
+    }
+  }
+}
