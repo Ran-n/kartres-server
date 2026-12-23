@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.678325
-+ Revised: 	2026/12/23 15:19:48.678325
++ Revised: 	2026/12/23 16:36:01.557877
 -->
 
 <div align="center">
@@ -37,7 +37,7 @@ Every route, body and error code is in the [API reference](docs/api.md).
 
 ## Run it
 
-You need Rust (the version in `rust-toolchain.toml`), a C compiler and CMake for the TLS library, and PostgreSQL 17.
+You need Rust (the version in `rust-toolchain.toml`), a C compiler for the TLS library, and PostgreSQL 17.
 
 ```sh
 cp .env.example .env            # then set KARTRES_SERVER_DATABASE_URL

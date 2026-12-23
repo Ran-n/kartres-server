@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.349829
-+ Revised: 	2026/12/23 15:20:01.349829
++ Revised: 	2026/12/23 16:36:01.195591
 */
 
 //! Stripe's API over HTTPS: [`Payments`] for the subscription's one price. Requests are
@@ -75,7 +75,7 @@ impl Payments for Stripe {
             let path = format!("/v1/prices/{}", self.price);
             let answer = self
                 .http
-                .send(Call::new(Method::GET, path, "read the price"))
+                .send(Call::new(Method::GET, path, "read the price").naming_price())
                 .await?;
             answers::offer(answer)
         })
@@ -116,6 +116,7 @@ impl Payments for Stripe {
         Box::pin(async move {
             let account = checkout.account.0;
             let call = Call::new(Method::POST, "/v1/checkout/sessions", "create a checkout")
+                .naming_price()
                 .with("mode", "subscription")
                 .with("customer", &checkout.customer.0)
                 .with("client_reference_id", account)

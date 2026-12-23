@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.924686
-+ Revised: 	2026/12/23 15:49:20.081408
++ Revised: 	2026/12/23 16:36:01.326340
 */
 
 //! Starting and stopping: a bad setting stops the start, and a stop lets requests in flight finish.
@@ -47,9 +47,11 @@ fn integration_each_bad_variable_stops_the_start_with_a_sentence() {
     ];
     for (variables, named) in cases {
         let mut command = Command::new(BINARY);
-        command.env_clear().env(
-            "SystemRoot",
-            std::env::var("SystemRoot").unwrap_or_default(),
+        // Windows needs the first to start; coverage writes where the second says.
+        let kept = ["SystemRoot", "LLVM_PROFILE_FILE"];
+        command.env_clear().envs(
+            kept.iter()
+                .filter_map(|name| Some((name, std::env::var_os(name)?))),
         );
         if !variables.is_empty() {
             command.env(

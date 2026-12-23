@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.175525
-+ Revised: 	2026/12/23 15:20:01.175525
++ Revised: 	2026/12/23 16:36:01.079194
 */
 
 //! One request to Stripe and what its answer means. The key is only ever in the `Authorization`
@@ -44,6 +44,8 @@ pub struct Call {
     /// What it does, for the log: a path can hold a customer's id.
     what: &'static str,
     parameters: Vec<(&'static str, String)>,
+    /// Whether it names the price, which can be missing just as a customer can.
+    names_price: bool,
 }
 
 impl Call {
@@ -53,7 +55,14 @@ impl Call {
             path: path.into(),
             what,
             parameters: Vec::new(),
+            names_price: false,
         }
+    }
+
+    /// For a call that names the price.
+    pub fn naming_price(mut self) -> Self {
+        self.names_price = true;
+        self
     }
 
     pub fn with(mut self, name: &'static str, value: impl ToString) -> Self {
@@ -103,18 +112,19 @@ impl Http {
         if status.is_success() {
             return Ok(body);
         }
-        Err(refusal(what, status.as_u16(), &body["error"]))
+        Err(refusal(&call, status.as_u16(), &body["error"]))
     }
 }
 
-/// Stripe's refusal: a customer it doesn't know is its own case.
-fn refusal(what: &str, status: u16, error: &Value) -> PaymentError {
+/// Stripe's refusal: a customer it doesn't know is its own case. Its documentation doesn't say
+/// which parameter it then blames, so that only counts where the price could be what is missing.
+fn refusal(call: &Call, status: u16, error: &Value) -> PaymentError {
     let part = |name: &str| error[name].as_str().unwrap_or("-");
     let (code, parameter) = (part("code"), part("param"));
-    if code == "resource_missing" && matches!(parameter, "customer" | "id") {
+    if code == "resource_missing" && (!call.names_price || parameter == "customer") {
         return PaymentError::UnknownCustomer;
     }
-    let kind = part("type");
+    let (what, kind) = (call.what, part("type"));
     PaymentError::Unavailable(format!(
         "{what}: Stripe answered {status} {kind} {code} (parameter {parameter})"
     ))
@@ -157,17 +167,25 @@ mod tests {
     #[test]
     fn unit_a_refusal_keeps_the_codes_and_not_the_sentence() {
         let error = json!({"type": "invalid_request_error", "code": "parameter_invalid", "param": "mode", "message": "Key a-key is bad"});
-        let said = refusal("create a checkout", 400, &error).to_string();
+        let call = Call::new(Method::POST, "/", "create a checkout");
+        let said = refusal(&call, 400, &error).to_string();
         assert!(said.contains("400") && said.contains("parameter_invalid"));
         assert!(!said.contains("a-key"));
     }
 
     #[test]
     fn unit_only_a_missing_customer_is_unknown() {
-        let missing = |param: &str| json!({"code": "resource_missing", "param": param});
-        let of = |param: &str| refusal("x", 404, &missing(param));
-        assert_eq!(of("customer"), PaymentError::UnknownCustomer);
-        assert_eq!(of("id"), PaymentError::UnknownCustomer);
-        assert_ne!(of("line_items[0][price]"), PaymentError::UnknownCustomer);
+        let unknown = |call: Call, param: Option<&str>| {
+            let error = json!({"code": "resource_missing", "param": param});
+            refusal(&call, 404, &error) == PaymentError::UnknownCustomer
+        };
+        let call = || Call::new(Method::GET, "/", "x");
+        for param in [Some("customer"), Some("id"), None] {
+            assert!(unknown(call(), param), "{param:?}");
+        }
+        assert!(unknown(call().naming_price(), Some("customer")));
+        for param in [Some("line_items[0][price]"), Some("id"), None] {
+            assert!(!unknown(call().naming_price(), param), "{param:?}");
+        }
     }
 }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/23 15:19:48.401068
++ Revised: 	2026/12/23 16:36:01.668398
 -->
 
 # Changelog
@@ -26,3 +26,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Golden files for every route and error, for the app to test against.
 - Deployment scripts for a small Linux server: a hardened systemd unit, nightly backups, and a deploy that checks the signature and rolls back when the new release doesn't answer.
 - Release workflow that builds static Linux binaries for x86_64 and aarch64, each on a machine of its kind.
+
+### Fixed
+
+- Deleting an account whose customer Stripe no longer has succeeded whatever parameter Stripe blamed, instead of depending on an undocumented name.

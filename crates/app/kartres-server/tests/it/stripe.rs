@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.529291
-+ Revised: 	2026/12/23 15:49:21.156707
++ Revised: 	2026/12/23 16:36:01.448755
 */
 
 //! A stand-in for Stripe: an HTTP server on this computer with the few routes the service calls. It
@@ -300,7 +300,7 @@ fn delete_customer(inside: &mut Inside, id: &str) -> Response {
     let before = inside.customers.len();
     inside.customers.retain(|customer| customer != id);
     if inside.customers.len() == before {
-        return refuse(404, "resource_missing", Some("id"));
+        return refuse(404, "resource_missing", None);
     }
     for each in &mut inside.subscriptions {
         if each["customer"] == id {
