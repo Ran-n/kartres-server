@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.246044
-+ Revised: 	2026/12/23 15:19:55.246044
++ Revised: 	2026/12/23 23:08:23.399902
 */
 
 //! The random secrets Kartres hands out: session tokens and recovery codes. Both are stored only as
@@ -56,12 +56,18 @@ impl RecoveryCode {
         Self(bytes)
     }
 
-    /// Reads a code typed by a person: any case, with or without dashes and spaces.
+    /// Reads a code typed by a person: any case, with or without dashes and spaces, and with a 0, 1 or 8, which no code
+    /// has, read as the O, I or B it was copied from.
     pub fn parse(text: &str) -> Result<Self, RuleError> {
         let plain: String = text
             .chars()
             .filter(|c| *c != '-' && !c.is_whitespace())
-            .map(|c| c.to_ascii_uppercase())
+            .map(|c| match c.to_ascii_uppercase() {
+                '0' => 'O',
+                '1' => 'I',
+                '8' => 'B',
+                letter => letter,
+            })
             .collect();
         let bytes = BASE32_NOPAD
             .decode(plain.as_bytes())
@@ -114,6 +120,15 @@ mod tests {
         assert_eq!(RecoveryCode::parse(&shown.replace('-', "")).unwrap(), code);
         assert_eq!(RecoveryCode::parse(&shown.replace('-', " ")).unwrap(), code);
         assert!(RecoveryCode::parse("ABCD-EFGH").is_err());
+    }
+
+    #[test]
+    fn unit_a_digit_no_code_has_is_read_as_the_letter_it_looks_like() {
+        let [copied, code] = ["01B8", "OIBB"].map(|group| [group; 8].join("-"));
+        assert_eq!(
+            RecoveryCode::parse(&copied).unwrap(),
+            RecoveryCode::parse(&code).unwrap()
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/23 21:14:06.153700
++ Revised: 	2026/12/23 23:08:23.309254
 -->
 
 # Changelog
@@ -17,6 +17,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Build attestation for every release binary.
 - Measured memory in the deployment guide, and why systemd's memory limits do nothing on a Raspberry Pi until its memory controller is turned on.
 - The certificate permission (CAA) records an API's name needs when its parent is an alias of another host, in the deployment guide.
+
+### Changed
+
+- Recovery codes are read with a 0, 1 or 8 in place of the O, I or B it was copied from: no code has those digits.
 
 ## [0.1.0] - 2026-12-23
 

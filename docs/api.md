@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.512181
-+ Revised: 	2026/12/23 15:20:01.512181
++ Revised: 	2026/12/23 23:09:45.890305
 -->
 
 # Kartres server API
@@ -126,9 +126,9 @@ Sign out the other devices: bearer → 204. Every session of the account but thi
 
 `{"username", "recovery_code", "new_password", "device_name"}` → 200 `{"token", "recovery_code", "account"}`.
 
-The code is read in any case, with or without dashes or spaces. The answer's code replaces the old one, which stops
-working; every other session ends. A wrong code, an unknown name or a code that isn't one: 401 `wrong_credentials`,
-counted like a failed sign-in. `weak_password` for the new password.
+The code is read in any case, with or without dashes or spaces, and a 0, 1 or 8 counts as O, I or B. The answer's code
+replaces the old one, which stops working; every other session ends. A wrong code, an unknown name or a code that
+isn't one: 401 `wrong_credentials`, counted like a failed sign-in. `weak_password` for the new password.
 
 ### `GET /v1/account`
 
