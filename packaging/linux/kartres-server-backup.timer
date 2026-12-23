@@ -1,0 +1,17 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:20:03.042133
+#+ Revised: 	2026/12/23 15:20:03.042133
+# ------------------------------------------------------------------------------
+
+# Every night, at a random minute after 03:00.
+[Unit]
+Description=Nightly backup of the Kartres server's database
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

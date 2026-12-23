@@ -1,0 +1,41 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:20:03.117552
+#+ Revised: 	2026/12/23 15:20:03.117552
+# ------------------------------------------------------------------------------
+
+# The service. Installed by deploy.sh as /etc/systemd/system/kartres-server.service.
+[Unit]
+Description=Kartres server
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kartres_server
+Group=kartres_server
+# KARTRES_SERVER_* settings; readable only by root and this user (mode 0640, root:kartres_server).
+EnvironmentFile=/etc/kartres-server/env
+ExecStart=/opt/kartres-server/current/kartres-server
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+# A leak ends this service, never the neighbour.
+MemoryHigh=64M
+MemoryMax=96M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# Out to Stripe over either; the listen address decides who gets in.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

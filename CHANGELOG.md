@@ -24,3 +24,5 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Cancellation of the paid subscription when its account is deleted; if Stripe can't be reached, nothing is deleted.
 - Answers that browsers may read from any origin.
 - Golden files for every route and error, for the app to test against.
+- Deployment scripts for a small Linux server: a hardened systemd unit, nightly backups, and a deploy that checks the signature and rolls back when the new release doesn't answer.
+- Release workflow that builds static Linux binaries for x86_64 and aarch64, each on a machine of its kind.

@@ -1,0 +1,68 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:19:48.223985
+#+ Revised: 	2026/12/23 15:19:48.223985
+# ------------------------------------------------------------------------------
+
+name: release
+
+# On a version tag: the checks, then a static Linux binary for each server architecture, named
+# kartres-server-<version>-linux-<arch>-portable, with a BLAKE3 .b3, in a draft release. Each is built on a
+# runner of its own architecture, because the TLS library (aws-lc) holds C and assembly. The .minisig signatures
+# are added afterwards on the maintainer's computer with Kartres's release key, then the draft is published.
+# packaging/linux/deploy.sh installs a release on a server (docs/deployment.md).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build / ${{ matrix.arch }}
+    needs: checks
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - {arch: x86_64, runner: ubuntu-24.04}
+          - {arch: aarch64, runner: ubuntu-24.04-arm}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: The tag names the version being built
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml
+      - run: sudo apt-get update && sudo apt-get install --yes musl-tools b3sum
+      - run: bash packaging/ci.sh build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ${{ matrix.arch }}
+          path: dist/*
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(ls dist | wc -l)
+          [ "$count" -eq 4 ] || { echo "::error::expected 4 files, found $count"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."

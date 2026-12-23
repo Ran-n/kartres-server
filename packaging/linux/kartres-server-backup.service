@@ -1,0 +1,21 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/23 15:20:02.966227
+#+ Revised: 	2026/12/23 15:20:02.966227
+# ------------------------------------------------------------------------------
+
+# A dump of the service's own database; a failed dump fails this unit, so `systemctl --failed` shows it.
+[Unit]
+Description=Back up the Kartres server's database
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=kartres_server
+Group=kartres_server
+ExecStart=/opt/kartres-server/backup.sh /var/backups/kartres-server
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/backups/kartres-server
