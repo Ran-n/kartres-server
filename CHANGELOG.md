@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/23 17:23:51.456845
++ Revised: 	2026/12/23 17:59:42.098890
 -->
 
 # Changelog
@@ -11,6 +11,11 @@ All notable changes to this project are documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Build attestation for every release binary.
+- Measured memory in the deployment guide, and why systemd's memory limits do nothing on a Raspberry Pi until its memory controller is turned on.
 
 ## [0.1.0] - 2026-12-23
 

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.633408
-+ Revised: 	2026/12/23 17:23:51.301159
++ Revised: 	2026/12/23 17:59:41.679606
 -->
 
 # Deploying the server
@@ -101,7 +101,10 @@ systemd-run --quiet --pipe --wait --uid kartres_server --property EnvironmentFil
 
 ## Limits
 
-`MemoryHigh=64M` and `MemoryMax=96M`: a leak ends this service, never its neighbours. The unit also runs with
+`MemoryHigh=64M` and `MemoryMax=96M`: a leak ends this service, never its neighbours. The service has peaked at 23 MB with
+six sign-ins at once on a Raspberry Pi 3. The limits hold only where the kernel's memory controller is on: Raspberry Pi
+OS leaves it off, and `systemctl show kartres-server -p MemoryCurrent` then says `[not set]`; adding
+`cgroup_enable=memory` to `/boot/firmware/cmdline.txt` and rebooting turns it on. The unit also runs with
 `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, no capabilities and only IP and Unix sockets. It needs to reach
 `api.stripe.com` on port 443 once subscriptions are on.
 
