@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:00.859662
-+ Revised: 	2026/12/23 15:20:00.859662
++ Revised: 	2026/12/24 12:40:19.389410
 */
 
 use super::*;
@@ -34,6 +34,35 @@ async fn integration_an_unknown_user_is_checked_against_the_dummy_hash() {
             .await
             .unwrap()
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn integration_a_caller_that_goes_away_keeps_its_turn_until_its_hash_ends() {
+    let crypto = Arc::new(Argon2Crypto::new().unwrap());
+    let (started, is_started) = std::sync::mpsc::channel();
+    let (finish, finished) = std::sync::mpsc::channel::<()>();
+    let first = tokio::spawn({
+        let crypto = crypto.clone();
+        async move {
+            let work = move || {
+                started.send(()).unwrap();
+                finished.recv().map_err(failed)
+            };
+            crypto.one_at_a_time(work).await
+        }
+    });
+    tokio::task::spawn_blocking(move || is_started.recv().unwrap())
+        .await
+        .unwrap();
+    first.abort();
+    assert!(first.await.unwrap_err().is_cancelled());
+    assert_eq!(crypto.queued.load(Ordering::SeqCst), 1);
+    let mut second = Box::pin(crypto.one_at_a_time(|| Ok(())));
+    let early = tokio::time::timeout(std::time::Duration::from_millis(200), &mut second).await;
+    assert!(early.is_err(), "two hashes ran at once");
+    finish.send(()).unwrap();
+    second.await.unwrap();
+    assert_eq!(crypto.queued.load(Ordering::SeqCst), 0);
 }
 
 #[test]

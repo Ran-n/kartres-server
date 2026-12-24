@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.688768
-+ Revised: 	2026/12/23 15:49:19.652820
++ Revised: 	2026/12/24 12:40:15.093443
 */
 
 //! Deleting an account that pays: Stripe first, and nothing at all when Stripe can't be reached.
@@ -36,7 +36,7 @@ async fn assert_empty(service: &Service) {
 #[tokio::test]
 async fn integration_deleting_a_subscriber_cancels_at_stripe_first() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     let answer = delete(&service, &token).await;
     assert_eq!(answer.status, StatusCode::NO_CONTENT);
     let calls = service.stripe().calls();
@@ -60,7 +60,7 @@ async fn integration_deleting_a_subscriber_cancels_at_stripe_first() {
 #[tokio::test]
 async fn integration_a_wrong_password_never_reaches_stripe() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     let before = service.stripe().calls().len();
     let call = service.call(Method::DELETE, "/v1/account").token(&token);
     let answer = call
@@ -74,7 +74,7 @@ async fn integration_a_wrong_password_never_reaches_stripe() {
 #[tokio::test]
 async fn integration_with_stripe_down_nothing_is_deleted() {
     let mut service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     for mood in [Mood::Failing, Mood::Hanging] {
         service.stripe().mood(mood);
         assert_kept(&service, &token).await;
@@ -96,7 +96,7 @@ async fn assert_kept(service: &Service, token: &str) {
 #[tokio::test]
 async fn integration_a_half_done_deletion_can_be_repeated() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     // As if the database had failed after Stripe was done.
     service
         .stripe()
@@ -112,7 +112,7 @@ async fn integration_a_half_done_deletion_can_be_repeated() {
 #[tokio::test]
 async fn integration_an_account_without_a_customer_is_deleted_whatever_stripe_does() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     service.stripe().mood(Mood::Failing);
     assert_eq!(
         delete(&service, &token).await.status,
@@ -124,7 +124,7 @@ async fn integration_an_account_without_a_customer_is_deleted_whatever_stripe_do
 #[tokio::test]
 async fn integration_a_customer_who_never_paid_is_deleted_at_stripe_too() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "en").await;
     assert_eq!(
         delete(&service, &token).await.status,
@@ -136,7 +136,7 @@ async fn integration_a_customer_who_never_paid_is_deleted_at_stripe_too() {
 #[tokio::test]
 async fn integration_a_server_that_lost_its_stripe_settings_keeps_who_still_pays() {
     let mut service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     service.without_stripe();
     let answer = delete(&service, &token).await;
     assert_eq!(

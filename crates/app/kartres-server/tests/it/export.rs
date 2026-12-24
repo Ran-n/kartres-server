@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.776181
-+ Revised: 	2026/12/23 15:49:19.803802
++ Revised: 	2026/12/24 12:40:15.224391
 */
 
 //! The download of everything held about an account.
@@ -9,7 +9,8 @@
 use std::sync::Arc;
 
 use axum::http::{Method, StatusCode, header};
-use kartres_server_accounts::{AccountId, StoreError, StoreFuture};
+use kartres_server_accounts::{AccountId, AccountStore, StoreError, StoreFuture};
+use kartres_server_database::Database;
 use kartres_server_records::{Appended, Page, Record, RecordStore};
 use serde_json::{Value, json};
 
@@ -19,8 +20,8 @@ use crate::support::{PASSWORD, Service, code};
 #[tokio::test]
 async fn integration_an_export_holds_everything_but_secrets() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
-    service.sign_in("ran", PASSWORD).await;
+    let token = service.subscriber("someone").await;
+    service.sign_in("someone", PASSWORD).await;
     let save = service.call(Method::PUT, "/v1/preferences").token(&token);
     save.header("if-match", "0")
         .json(json!({"theme": "dark"}))
@@ -62,7 +63,7 @@ async fn integration_an_export_holds_everything_but_secrets() {
 #[tokio::test]
 async fn integration_a_long_log_is_exported_whole() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let empty = service.get("/v1/account/export", &token).await;
     assert_eq!(empty.body["records"], json!([]));
     fill(&service, 1_203).await;
@@ -102,8 +103,37 @@ impl RecordStore for Unreadable {
 #[tokio::test]
 async fn integration_an_export_that_fails_halfway_is_cut_not_closed() {
     let mut service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     service.restart(|state| state.records = Arc::new(Unreadable));
+    let call = service.call(Method::GET, "/v1/account/export");
+    assert!(call.token(&token).breaks_off().await);
+}
+
+/// A log whose account is deleted once its first page was read.
+struct Vanishing(Database);
+
+impl RecordStore for Vanishing {
+    fn append(&self, account: AccountId, records: Vec<Record>) -> StoreFuture<'_, Appended> {
+        self.0.append(account, records)
+    }
+
+    fn records(&self, account: AccountId, after: i64, limit: i64) -> StoreFuture<'_, Page> {
+        Box::pin(async move {
+            if after > 0 {
+                self.0.delete_account(account).await?;
+            }
+            self.0.records(account, after, limit).await
+        })
+    }
+}
+
+#[tokio::test]
+async fn integration_an_export_of_an_account_deleted_meanwhile_is_cut_not_closed() {
+    let mut service = Service::start().await;
+    let (token, _) = service.register("someone").await;
+    fill(&service, 1_203).await;
+    let log = Arc::new(Vanishing(service.database.clone()));
+    service.restart(|state| state.records = log);
     let call = service.call(Method::GET, "/v1/account/export");
     assert!(call.token(&token).breaks_off().await);
 }

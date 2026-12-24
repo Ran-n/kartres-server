@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.924686
-+ Revised: 	2026/12/23 16:36:01.326340
++ Revised: 	2026/12/24 12:40:15.873187
 */
 
 //! Starting and stopping: a bad setting stops the start, and a stop lets requests in flight finish.
@@ -79,21 +79,21 @@ fn owner_command(url: &str, arguments: &[&str]) -> std::process::Output {
 #[tokio::test(flavor = "multi_thread")]
 async fn integration_the_owners_commands_say_what_they_did() {
     let service = crate::support::Service::start().await;
-    service.register("ran").await;
+    service.register("someone").await;
     let run = |arguments: &[&str]| {
         let output = owner_command(&service.db.url, arguments);
         let said = [output.stdout, output.stderr].concat();
         (output.status.success(), String::from_utf8(said).unwrap())
     };
-    let (granted, said) = run(&["grant", "Ran", "30"]);
+    let (granted, said) = run(&["grant", "Someone", "30"]);
     assert!(granted && said.starts_with("Granted until 20"), "{said}");
     assert_eq!(service.rows("grants").await, 1);
-    let (revoked, said) = run(&["revoke", "ran"]);
+    let (revoked, said) = run(&["revoke", "someone"]);
     assert!(revoked && said.contains("has ended"), "{said}");
     assert_eq!(service.rows("grants").await, 0);
     for (arguments, expected) in [
         (&["grant", "nobody", "30"][..], "no account"),
-        (&["grant", "ran", "0"], "whole number"),
+        (&["grant", "someone", "0"], "whole number"),
         (&["dance"], "usage"),
     ] {
         let (done, said) = run(arguments);

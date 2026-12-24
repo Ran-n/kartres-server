@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.163388
-+ Revised: 	2026/12/23 15:19:55.163388
++ Revised: 	2026/12/24 12:40:18.124473
 */
 
 //! A password: 10 to 128 characters, not equal to the username. Never printed.
@@ -41,26 +41,26 @@ impl std::fmt::Debug for Password {
 mod tests {
     use super::*;
 
-    fn ran() -> Username {
-        Username::parse("ran_hash_long").unwrap()
+    fn someone() -> Username {
+        Username::parse("someone_else").unwrap()
     }
 
     #[test]
     fn unit_length_is_counted_in_characters_at_each_edge() {
-        assert!(Password::new("123456789", &ran()).is_err());
-        assert!(Password::new("1234567890", &ran()).is_ok());
-        assert!(Password::new(&"é".repeat(128), &ran()).is_ok());
-        assert!(Password::new(&"é".repeat(129), &ran()).is_err());
+        assert!(Password::new("123456789", &someone()).is_err());
+        assert!(Password::new("1234567890", &someone()).is_ok());
+        assert!(Password::new(&"é".repeat(128), &someone()).is_ok());
+        assert!(Password::new(&"é".repeat(129), &someone()).is_err());
     }
 
     #[test]
     fn unit_the_username_is_not_a_password() {
-        assert!(Password::new("RAN_HASH_LONG", &ran()).is_err());
+        assert!(Password::new("SOMEONE_ELSE", &someone()).is_err());
     }
 
     #[test]
     fn unit_debug_never_shows_the_password() {
-        let password = Password::new("correct horse", &ran()).unwrap();
+        let password = Password::new("correct horse", &someone()).unwrap();
         assert_eq!(format!("{password:?}"), "[redacted]");
     }
 }

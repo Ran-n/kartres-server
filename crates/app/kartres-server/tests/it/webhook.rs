@@ -1,13 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.748691
-+ Revised: 	2026/12/24 03:25:06.375260
++ Revised: 	2026/12/24 12:40:17.745668
 */
 
 //! Stripe's webhook: forged and repeated calls, events out of order, and Stripe not answering.
 
-use axum::http::StatusCode;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use axum::body::Body;
+use axum::http::{Method, StatusCode};
+use http_body_util::{BodyExt, Full};
 use kartres_server_accounts::Clock;
+use kartres_server_api_shared::LARGE_EVENTS;
 use serde_json::{Value, json};
 use time::Duration;
 
@@ -28,7 +34,7 @@ fn about(customer: &str) -> Value {
 #[tokio::test]
 async fn integration_paying_shows_in_the_account_everywhere() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "en").await;
     service.stripe().subscribe("cus_1", service.in_days(30));
     let completed = event(
@@ -38,14 +44,14 @@ async fn integration_paying_shows_in_the_account_everywhere() {
     assert_eq!(service.webhook(&completed).await.status, StatusCode::OK);
     let expected = json!({"active": true, "until": "2027-02-14T08:00:00Z", "renews": true, "source": "stripe"});
     assert_eq!(shown(&service, &token).await, expected);
-    let signed_in = service.sign_in("ran", crate::support::PASSWORD).await;
+    let signed_in = service.sign_in("someone", crate::support::PASSWORD).await;
     assert_eq!(signed_in.body["account"]["subscription"], expected);
 }
 
 #[tokio::test]
 async fn integration_a_forged_old_or_changed_call_changes_nothing() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "en").await;
     service.stripe().subscribe("cus_1", service.in_days(30));
     let body = event(UPDATED, &about("cus_1"));
@@ -71,7 +77,7 @@ async fn integration_a_forged_old_or_changed_call_changes_nothing() {
 #[tokio::test]
 async fn integration_repeated_and_late_events_end_in_stripes_present_state() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "en").await;
     let old = service.stripe().subscribe("cus_1", service.in_days(30));
     let created = event("customer.subscription.created", &about("cus_1"));
@@ -100,7 +106,7 @@ async fn integration_repeated_and_late_events_end_in_stripes_present_state() {
 #[tokio::test]
 async fn integration_a_cancelled_subscription_lasts_to_the_end_of_its_period() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     service
         .stripe()
         .change("sub_3", "cancel_at_period_end", json!(true));
@@ -124,7 +130,7 @@ async fn integration_a_cancelled_subscription_lasts_to_the_end_of_its_period() {
 #[tokio::test]
 async fn integration_a_failed_card_keeps_the_subscription_until_stripe_gives_up() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     for (status, active) in [("past_due", true), ("unpaid", false), ("active", true)] {
         service.stripe().change("sub_3", "status", json!(status));
         service.webhook(&event(UPDATED, &about("cus_1"))).await;
@@ -135,7 +141,7 @@ async fn integration_a_failed_card_keeps_the_subscription_until_stripe_gives_up(
 #[tokio::test]
 async fn integration_events_about_nothing_here_are_taken_and_dropped() {
     let service = Service::with_stripe().await;
-    service.register("ran").await;
+    service.register("someone").await;
     let bodies = [
         event("invoice.paid", &about("cus_1")),
         event(UPDATED, &about("cus_of_another_shop")),
@@ -149,7 +155,7 @@ async fn integration_events_about_nothing_here_are_taken_and_dropped() {
         (nonsense.status, code(&nonsense)),
         (StatusCode::BAD_REQUEST, "bad_request")
     );
-    let huge = service.webhook(&"x".repeat(1024 * 1024 + 1)).await;
+    let huge = service.webhook(&"x".repeat(256 * 1024 + 1)).await;
     assert_eq!(
         (huge.status, code(&huge)),
         (StatusCode::PAYLOAD_TOO_LARGE, "too_large")
@@ -160,7 +166,7 @@ async fn integration_events_about_nothing_here_are_taken_and_dropped() {
 #[tokio::test]
 async fn integration_an_event_is_wanted_again_when_stripe_does_not_answer() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
+    let token = service.subscriber("someone").await;
     service
         .stripe()
         .change("sub_3", "status", json!("canceled"));
@@ -175,4 +181,58 @@ async fn integration_an_event_is_wanted_again_when_stripe_does_not_answer() {
     service.stripe().mood(Mood::Up);
     assert_eq!(service.webhook(&deleted).await.status, StatusCode::OK);
     assert_eq!(shown(&service, &token).await["active"], false);
+}
+
+/// Calls the webhook with `signature`; answers the error code and whether the body was read.
+async fn refused(service: &Service, signature: Option<&str>) -> (StatusCode, String, bool) {
+    let read = Arc::new(AtomicBool::new(false));
+    let seen = read.clone();
+    let body = Full::from("{}").map_frame(move |frame| {
+        seen.store(true, Ordering::SeqCst);
+        frame
+    });
+    let mut call = service.call(Method::POST, "/v1/stripe/webhook");
+    if let Some(signature) = signature {
+        call = call.header("stripe-signature", signature);
+    }
+    let answer = call.raw(Body::new(body)).send().await;
+    let said = code(&answer).to_owned();
+    (answer.status, said, read.load(Ordering::SeqCst))
+}
+
+#[tokio::test]
+async fn integration_what_needs_no_body_is_refused_before_reading_it() {
+    let mut service = Service::with_stripe().await;
+    let bad = |read| (StatusCode::BAD_REQUEST, "bad_signature".to_owned(), read);
+    assert_eq!(refused(&service, None).await, bad(false));
+    assert_eq!(refused(&service, Some("t=1,v1=00")).await, bad(true));
+    service.without_stripe();
+    let closed = (
+        StatusCode::SERVICE_UNAVAILABLE,
+        "subscriptions_closed".to_owned(),
+        false,
+    );
+    assert_eq!(refused(&service, Some("t=1,v1=00")).await, closed);
+}
+
+#[tokio::test]
+async fn integration_only_a_few_large_events_are_held_at_once() {
+    let mut service = Service::with_stripe().await;
+    let mut billing = None;
+    service.restart(|state| billing = state.billing.clone());
+    let billing = billing.unwrap();
+    let small = event("invoice.paid", &about("cus_1"));
+    let large = event("invoice.paid", &json!({"filler": "x".repeat(100 * 1024)}));
+    assert_eq!(service.webhook(&large).await.status, StatusCode::OK);
+    let rooms: Vec<_> = (0..LARGE_EVENTS)
+        .map(|_| billing.room_for_large_event().unwrap())
+        .collect();
+    let answer = service.webhook(&large).await;
+    assert_eq!(
+        (answer.status, code(&answer)),
+        (StatusCode::SERVICE_UNAVAILABLE, "busy")
+    );
+    assert_eq!(service.webhook(&small).await.status, StatusCode::OK);
+    drop(rooms);
+    assert_eq!(service.webhook(&large).await.status, StatusCode::OK);
 }

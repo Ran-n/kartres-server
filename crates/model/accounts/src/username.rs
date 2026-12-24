@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:56.003740
-+ Revised: 	2026/12/23 15:19:56.003740
++ Revised: 	2026/12/24 12:40:18.764166
 */
 
 //! A username: lower-cased, 3 to 32 of `a-z 0-9 _ -`, starting with a letter.
@@ -51,8 +51,8 @@ mod tests {
     #[test]
     fn unit_names_are_lower_cased_and_must_start_with_a_letter() {
         assert_eq!(
-            Username::parse("Ran_Hash-1").unwrap().as_str(),
-            "ran_hash-1"
+            Username::parse("Some_One-1").unwrap().as_str(),
+            "some_one-1"
         );
         assert!(Username::parse("1abc").is_err());
         assert!(Username::parse("_abc").is_err());

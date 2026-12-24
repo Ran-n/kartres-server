@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.598530
-+ Revised: 	2026/12/24 03:25:06.190977
++ Revised: 	2026/12/24 12:40:17.455590
 */
 
 //! Subscribing through a stand-in Stripe: the offer, checkout and the portal.
@@ -28,7 +28,7 @@ async fn portal(service: &Service, token: &str) -> Answer {
 #[tokio::test]
 async fn integration_without_the_stripe_settings_subscribing_is_closed() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let offer = service
         .call(Method::GET, "/v1/subscription/offer")
         .send()
@@ -140,7 +140,7 @@ async fn integration_a_checkout_names_the_account_and_nothing_personal() {
 #[tokio::test]
 async fn integration_a_second_checkout_keeps_the_customer_and_closes_the_first_page() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "fr").await;
     assert_eq!(service.stripe().last(CHECKOUT)["locale"], "fr");
     checkout(&service, &token, "xx").await;
@@ -159,7 +159,7 @@ async fn integration_a_second_checkout_keeps_the_customer_and_closes_the_first_p
 #[tokio::test]
 async fn integration_whoever_paid_is_not_sold_another_even_before_the_news_comes() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "en").await;
     service.stripe().subscribe("cus_1", service.in_days(30));
     let again = checkout(&service, &token, "en").await;
@@ -174,7 +174,7 @@ async fn integration_whoever_paid_is_not_sold_another_even_before_the_news_comes
 #[tokio::test]
 async fn integration_a_customer_deleted_in_stripe_is_replaced() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     checkout(&service, &token, "en").await;
     service.stripe().inside().customers.clear();
     let lost = portal(&service, &token).await;
@@ -190,7 +190,7 @@ async fn integration_a_customer_deleted_in_stripe_is_replaced() {
 #[tokio::test]
 async fn integration_the_portal_is_for_accounts_that_have_a_customer() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let none = portal(&service, &token).await;
     assert_eq!(
         (none.status, code(&none)),
@@ -214,7 +214,7 @@ async fn integration_the_portal_is_for_accounts_that_have_a_customer() {
 #[tokio::test]
 async fn integration_a_stripe_that_fails_or_hangs_answers_503() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     for mood in [Mood::Failing, Mood::Hanging] {
         service.stripe().mood(mood);
         let answer = checkout(&service, &token, "en").await;
@@ -230,7 +230,7 @@ async fn integration_a_stripe_that_fails_or_hangs_answers_503() {
 #[tokio::test]
 async fn integration_an_account_opens_twenty_payment_pages_an_hour() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     for _ in 0..20 {
         assert_eq!(portal(&service, &token).await.status, StatusCode::CONFLICT);
     }

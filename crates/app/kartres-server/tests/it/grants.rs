@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:49:19.997626
-+ Revised: 	2026/12/24 03:25:06.056562
++ Revised: 	2026/12/24 12:40:15.554347
 */
 
 //! Subscriptions the owner gives, beside those paid through Stripe.
@@ -21,11 +21,11 @@ fn nothing() -> Value {
 #[tokio::test]
 async fn integration_the_owner_grants_and_revokes() {
     let service = Service::with_stripe().await;
-    let (token, _) = service.register("ran").await;
-    let ran = Username::parse("ran").unwrap();
+    let (token, _) = service.register("someone").await;
+    let someone = Username::parse("someone").unwrap();
     let shown = || async { service.get("/v1/account", &token).await.body["subscription"].clone() };
     assert_eq!(shown().await, nothing());
-    let said = owner::grant(&service.database, &ran, 30, service.clock.now())
+    let said = owner::grant(&service.database, &someone, 30, service.clock.now())
         .await
         .unwrap();
     assert_eq!(said, "Granted until 2027-02-14 08:00 UTC.");
@@ -47,26 +47,26 @@ async fn integration_the_owner_grants_and_revokes() {
     assert_eq!(code(&refused), "already_subscribed");
     service.clock.advance(Duration::days(30));
     assert_eq!(shown().await, nothing());
-    owner::grant(&service.database, &ran, 1, service.clock.now())
+    owner::grant(&service.database, &someone, 1, service.clock.now())
         .await
         .unwrap();
-    owner::revoke(&service.database, &ran, service.clock.now())
+    owner::revoke(&service.database, &someone, service.clock.now())
         .await
         .unwrap();
     assert_eq!(shown().await, nothing());
-    let twice = owner::revoke(&service.database, &ran, service.clock.now()).await;
+    let twice = owner::revoke(&service.database, &someone, service.clock.now()).await;
     assert!(twice.unwrap_err().contains("no granted"));
 }
 
 #[tokio::test]
 async fn integration_a_paid_subscription_is_left_to_stripe() {
     let service = Service::with_stripe().await;
-    let token = service.subscriber("ran").await;
-    let ran = Username::parse("ran").unwrap();
+    let token = service.subscriber("someone").await;
+    let someone = Username::parse("someone").unwrap();
     let now = service.clock.now();
     for refused in [
-        owner::grant(&service.database, &ran, 30, now).await,
-        owner::revoke(&service.database, &ran, now).await,
+        owner::grant(&service.database, &someone, 30, now).await,
+        owner::revoke(&service.database, &someone, now).await,
     ] {
         assert!(refused.unwrap_err().contains("Stripe"));
     }

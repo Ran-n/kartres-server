@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:00.686498
-+ Revised: 	2026/12/23 15:20:00.686498
++ Revised: 	2026/12/24 12:40:19.288137
 */
 
 //! Argon2id with OWASP's minimum (19 MiB, 2 iterations, parallelism 1), run on the blocking pool
@@ -41,20 +41,19 @@ impl Argon2Crypto {
         })
     }
 
-    /// Runs `work` on the blocking pool once it's this caller's turn.
+    /// Runs `work` on the blocking pool once it's this caller's turn. The place and the turn go with
+    /// the work: a caller that goes away leaves its hash running, and the next must still wait for it.
     async fn one_at_a_time<T: Send + 'static>(
         &self,
         work: impl FnOnce() -> Result<T, CryptoError> + Send + 'static,
     ) -> Result<T, CryptoError> {
-        let _place = Place::take(&self.queued)?;
-        let _turn = self
-            .running
-            .acquire()
-            .await
-            .map_err(|error| CryptoError::Failed(error.to_string()))?;
-        tokio::task::spawn_blocking(work)
-            .await
-            .map_err(|error| CryptoError::Failed(error.to_string()))?
+        let place = Place::take(&self.queued)?;
+        let turn = self.running.clone().acquire_owned().await.map_err(failed)?;
+        let held = move || {
+            let _held = (place, turn);
+            work()
+        };
+        tokio::task::spawn_blocking(held).await.map_err(failed)?
     }
 }
 

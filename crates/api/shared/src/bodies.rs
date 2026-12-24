@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:50.509468
-+ Revised: 	2026/12/24 03:25:05.711234
++ Revised: 	2026/12/24 12:40:13.725720
 */
 
 //! The objects several routes show: the account, a session, the subscription and a record.
@@ -9,16 +9,36 @@
 use kartres_server_accounts::{Account, AccountId, SessionId, SessionInfo};
 use kartres_server_records::Record;
 use kartres_server_subscriptions::{Source, Subscription};
-use serde::Serialize;
+use serde::ser::Error;
+use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
-use time::OffsetDateTime;
+use time::macros::format_description;
+use time::{OffsetDateTime, UtcOffset};
 
 use crate::{ApiError, AppState};
 
-/// A time as every answer writes it, RFC 3339 in UTC: `2027-01-15T08:00:00Z`. The bodies hold this and not the
-/// time itself, whose own serialization is another format.
-#[derive(Clone, Copy, Serialize)]
-pub struct Timestamp(#[serde(with = "time::serde::rfc3339")] OffsetDateTime);
+/// A time as every answer writes it, RFC 3339 in UTC: `2027-01-15T08:00:00Z`, with 3 or 6 digits of a second when it
+/// isn't whole. The bodies hold this and not the time itself, whose own serialization is another format.
+#[derive(Clone, Copy)]
+pub struct Timestamp(OffsetDateTime);
+
+impl Serialize for Timestamp {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let at = self.0.to_offset(UtcOffset::UTC);
+        let written = match at.microsecond() {
+            0 => at.format(format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
+            )),
+            part if part % 1_000 == 0 => at.format(format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"
+            )),
+            _ => at.format(format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]Z"
+            )),
+        };
+        serializer.serialize_str(&written.map_err(S::Error::custom)?)
+    }
+}
 
 impl From<OffsetDateTime> for Timestamp {
     fn from(at: OffsetDateTime) -> Self {
@@ -123,9 +143,24 @@ mod tests {
     #[test]
     fn unit_a_time_is_written_in_rfc_3339() {
         let whole = OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap();
-        let written = |at| serde_json::to_string(&Timestamp::from(at)).unwrap();
-        assert_eq!(written(whole), "\"2027-01-15T08:00:00Z\"");
-        let part = whole + time::Duration::microseconds(123_450);
-        assert_eq!(written(part), "\"2027-01-15T08:00:00.12345Z\"");
+        let written = |at: OffsetDateTime| serde_json::to_value(Timestamp::from(at)).unwrap();
+        assert_eq!(written(whole), "2027-01-15T08:00:00Z");
+        let elsewhere = whole.to_offset(UtcOffset::from_hms(2, 0, 0).unwrap());
+        assert_eq!(written(elsewhere), "2027-01-15T08:00:00Z");
+    }
+
+    #[test]
+    fn unit_part_of_a_second_is_written_in_groups_of_three_digits() {
+        let whole = OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap();
+        let cases = [
+            (999, "2027-01-15T08:00:00Z"),
+            (120_000_000, "2027-01-15T08:00:00.120Z"),
+            (123_450_000, "2027-01-15T08:00:00.123450Z"),
+            (1_000, "2027-01-15T08:00:00.000001Z"),
+        ];
+        for (nanoseconds, expected) in cases {
+            let at = Timestamp::from(whole + time::Duration::nanoseconds(nanoseconds));
+            assert_eq!(serde_json::to_value(at).unwrap(), expected);
+        }
     }
 }

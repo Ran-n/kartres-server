@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:49.351564
-+ Revised: 	2026/12/23 15:19:49.351564
++ Revised: 	2026/12/24 12:40:12.245348
 */
 
 //! `POST /v1/sessions` and `POST /v1/accounts/recover`: getting in with a password or a recovery code.
@@ -23,28 +23,34 @@ pub async fn sign_in(
     Json(body): Json<bodies::Credentials>,
 ) -> Result<(StatusCode, axum::Json<Signed>), ApiError> {
     tracing::debug!(target: LOG, "sign-in attempt");
-    failures::check(&state, &body.username, address)?;
+    let username = Username::parse(&body.username).ok();
+    failures::check(&state, username.as_ref(), address)?;
     let device = DeviceName::parse(&body.device_name)?;
-    let found = match Username::parse(&body.username) {
-        Ok(username) => state.accounts.credentials(&username).await?,
-        Err(_) => None,
+    let found = match &username {
+        Some(username) => state.accounts.credentials(username).await?,
+        None => None,
     };
     let hash = found.as_ref().map(|found| found.password_hash.clone());
     let matches = state.crypto.verify_password(body.password, hash).await?;
+    let refuse = || failures::record(&state, username.as_ref(), address, "sign-in");
     let Some(found) = found.filter(|_| matches) else {
-        return Err(failures::record(&state, &body.username, address, "sign-in"));
+        return Err(refuse());
     };
-    failures::clear(&state, &body.username);
     let token = state.crypto.new_token()?;
     let session = NewSession {
         token: token.hash(),
         device: &device,
         now: state.clock.now(),
     };
-    state
+    // The password may have been changed while it was being checked.
+    let started = state
         .accounts
-        .create_session(found.account, session)
+        .create_session(found.account, &found.password_hash, session)
         .await?;
+    if started.is_none() {
+        return Err(refuse());
+    }
+    failures::clear(&state, username.as_ref());
     let account = AccountBody::read(&state, found.account).await?;
     tracing::info!(target: LOG, account = found.account.0, "signed in");
     let signed = Signed {
@@ -62,10 +68,11 @@ pub async fn recover(
     Json(body): Json<RecoverBody>,
 ) -> Result<axum::Json<Signed>, ApiError> {
     tracing::debug!(target: LOG, "recovery attempt");
-    failures::check(&state, &body.username, address)?;
+    let username = Username::parse(&body.username).ok();
+    failures::check(&state, username.as_ref(), address)?;
     let device = DeviceName::parse(&body.device_name)?;
-    let refuse = || failures::record(&state, &body.username, address, "recovery");
-    let Some((found, password)) = checked_code(&state, &body).await? else {
+    let refuse = || failures::record(&state, username.as_ref(), address, "recovery");
+    let Some((found, password)) = checked_code(&state, username.as_ref(), &body).await? else {
         return Err(refuse());
     };
     // Read before the change: once the code is replaced, nothing may keep the new one from the answer.
@@ -85,7 +92,7 @@ pub async fn recover(
     if state.accounts.recover(recovery).await?.is_none() {
         return Err(refuse());
     }
-    failures::clear(&state, &body.username);
+    failures::clear(&state, username.as_ref());
     tracing::info!(target: LOG, account = found.account.0, "account recovered");
     let signed = Signed {
         token: token.encode(),
@@ -99,16 +106,14 @@ pub async fn recover(
 /// wrong, without saying which.
 async fn checked_code(
     state: &AppState,
+    username: Option<&Username>,
     body: &RecoverBody,
 ) -> Result<Option<(Credentials, Password)>, ApiError> {
-    let (Ok(username), Ok(code)) = (
-        Username::parse(&body.username),
-        RecoveryCode::parse(&body.recovery_code),
-    ) else {
+    let (Some(username), Ok(code)) = (username, RecoveryCode::parse(&body.recovery_code)) else {
         return Ok(None);
     };
-    let password = Password::new(&body.new_password, &username)?;
-    let found = state.accounts.credentials(&username).await?;
+    let password = Password::new(&body.new_password, username)?;
+    let found = state.accounts.credentials(username).await?;
     Ok(found
         .filter(|found| found.recovery == code.hash())
         .map(|found| (found, password)))

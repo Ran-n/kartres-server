@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.485533
-+ Revised: 	2026/12/24 03:25:06.000778
++ Revised: 	2026/12/24 12:40:14.822207
 */
 
-//! Every route's and every error's answer matches its golden file in `contract/`. The app copies
-//! these files, so the service and the app can't drift apart without a failing test.
+//! Every route's and every error's answer matches its golden file in `contract/`. A client can
+//! copy the folder and check itself against it.
 //!
-//! Each file runs on a fresh service where `ran` is registered with the test password, after what its
+//! Each file runs on a fresh service where `someone` is registered with the test password, after what its
 //! `given` names (`given.rs`). In a request, `<token>` and `<recovery_code>` become that account's, and
 //! `if_match` is the `If-Match` header. In an answer, `<token>`, `<recovery_code>`, `<timestamp>`,
 //! `<url>` and `<integer>` match any value of their shape. The request's `send` makes a body too long
@@ -25,7 +25,7 @@ use crate::stripe::{WEBHOOK_SECRET, signature};
 use crate::support::{Answer, Service};
 use kartres_server_accounts::Clock;
 
-mod given;
+pub mod given;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")

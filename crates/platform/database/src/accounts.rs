@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:59.625450
-+ Revised: 	2026/12/24 03:25:06.935551
++ Revised: 	2026/12/24 12:40:18.999462
 */
 
 //! [`AccountStore`] on PostgreSQL.
@@ -19,6 +19,16 @@ mod rows;
 
 pub(crate) use rows::select_account;
 use rows::{credentials, insert_session, session_info, session_row};
+
+/// `FOR SHARE` waits for a password change or recovery in flight and then reads the hash it left.
+/// Without it this would see the old hash, and the session would miss the deletion of the others.
+const INSERT_VERIFIED_SESSION: &str = "INSERT INTO sessions (account_id, token_hash, device_name, created_at, last_used_at) \
+     SELECT id, $3, $4, $5, $5 FROM accounts WHERE id = $1 AND password_hash = $2 FOR SHARE \
+     RETURNING id";
+
+const CHANGE_PASSWORD: &str = "UPDATE accounts SET password_hash = $3 \
+     WHERE id = $1 AND password_hash = $2 \
+     AND EXISTS (SELECT 1 FROM sessions WHERE id = $4 AND account_id = $1)";
 
 impl AccountStore for Database {
     fn ping(&self) -> StoreFuture<'_, ()> {
@@ -89,11 +99,20 @@ impl AccountStore for Database {
     fn create_session<'a>(
         &'a self,
         account: AccountId,
+        verified: &'a str,
         session: NewSession<'a>,
-    ) -> StoreFuture<'a, SessionId> {
+    ) -> StoreFuture<'a, Option<SessionId>> {
         Box::pin(async move {
-            let mut connection = self.pool().acquire().await.map_err(store_error)?;
-            insert_session(&mut connection, account, session).await
+            let id: Option<i64> = sqlx::query_scalar(INSERT_VERIFIED_SESSION)
+                .bind(account.0)
+                .bind(verified)
+                .bind(&session.token.0[..])
+                .bind(session.device.as_str())
+                .bind(session.now)
+                .fetch_optional(self.pool())
+                .await
+                .map_err(store_error)?;
+            Ok(id.map(SessionId))
         })
     }
 
@@ -171,22 +190,33 @@ impl AccountStore for Database {
         })
     }
 
-    fn change_password(&self, keep: SessionRow, password_hash: String) -> StoreFuture<'_, ()> {
+    fn change_password<'a>(
+        &'a self,
+        keep: SessionRow,
+        verified: &'a str,
+        password_hash: String,
+    ) -> StoreFuture<'a, bool> {
         Box::pin(async move {
             let mut transaction = self.pool().begin().await.map_err(store_error)?;
-            sqlx::query("UPDATE accounts SET password_hash = $2 WHERE id = $1")
+            let changed = sqlx::query(CHANGE_PASSWORD)
                 .bind(keep.account.0)
+                .bind(verified)
                 .bind(&password_hash)
+                .bind(keep.id.0)
                 .execute(&mut *transaction)
                 .await
                 .map_err(store_error)?;
+            if changed.rows_affected() == 0 {
+                return Ok(false);
+            }
             sqlx::query("DELETE FROM sessions WHERE account_id = $1 AND id <> $2")
                 .bind(keep.account.0)
                 .bind(keep.id.0)
                 .execute(&mut *transaction)
                 .await
                 .map_err(store_error)?;
-            transaction.commit().await.map_err(store_error)
+            transaction.commit().await.map_err(store_error)?;
+            Ok(true)
         })
     }
 

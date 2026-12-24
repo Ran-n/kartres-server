@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:20:02.750957
-#+ Revised: 	2026/12/23 15:20:02.750957
+#+ Revised: 	2026/12/24 12:40:19.771197
 # ------------------------------------------------------------------------------
 
 # Dumps the service's database into <folder> (custom format, mode 0600) and keeps the newest 14.
@@ -18,6 +18,9 @@ stamp=$(date -u +%Y%m%d-%H%M%S)
 target="$folder/kartres-server-$stamp.dump"
 partial="$target.partial"
 
+# However this ends, no half dump stays. After the rename below there is none to delete.
+trap 'rm -f -- "$partial"' EXIT
+trap 'exit 1' HUP INT TERM
 pg_dump --format=custom --file="$partial" "$database"
 mv "$partial" "$target"
 echo "backup.sh: wrote $target"

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:59.948652
-+ Revised: 	2026/12/23 15:19:59.948652
++ Revised: 	2026/12/24 12:40:19.141213
 */
 
 //! PostgreSQL storage. [`Database`] implements the model's stores with plain `sqlx` queries; the
@@ -22,8 +22,6 @@ use sqlx::postgres::PgPoolOptions;
 const MAX_CONNECTIONS: u32 = 2;
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(5);
 
-static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../../migrations");
-
 /// The unique key a taken username breaks; any other broken key is a fault.
 const USERNAME_KEY: &str = "accounts_username_key";
 
@@ -34,8 +32,9 @@ pub struct Database {
 }
 
 impl Database {
-    /// Connects lazily: the first query opens the first connection, so the service starts (and
-    /// `/healthz` says 503) while the database is down.
+    /// Connects lazily: the first query opens the first connection. The service's first is
+    /// [`Database::migrate`], so it doesn't start while the database is down; one that goes down
+    /// later is reconnected to, and `/healthz` says 503 meanwhile.
     pub fn connect(url: &str) -> Result<Self, StoreError> {
         let pool = PgPoolOptions::new()
             .max_connections(MAX_CONNECTIONS)
@@ -45,9 +44,12 @@ impl Database {
         Ok(Self { pool })
     }
 
-    /// Brings the schema up to date; running it again changes nothing.
+    /// Brings the schema up to date; running it again changes nothing. Migrations newer than this
+    /// binary are left alone, so a deploy can go back to the release before (ADR-011).
     pub async fn migrate(&self) -> Result<(), StoreError> {
-        MIGRATOR.run(&self.pool).await.map_err(unavailable)
+        let mut migrator = sqlx::migrate!("../../../migrations");
+        migrator.set_ignore_missing(true);
+        migrator.run(&self.pool).await.map_err(unavailable)
     }
 
     /// Waits for the queries in flight and closes every connection.

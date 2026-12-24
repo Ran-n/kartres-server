@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.145599
-+ Revised: 	2026/12/23 15:49:20.378002
++ Revised: 	2026/12/24 12:40:16.166238
 */
 
-//! The migrations: up on an empty database, and again on a full one without a change.
+//! The migrations: up on an empty database, again on a full one without a change, and an
+//! older binary on a newer schema.
 
 use axum::http::StatusCode;
 use sqlx::Connection;
@@ -14,7 +15,7 @@ use crate::support::Service;
 #[tokio::test]
 async fn integration_migrating_a_full_database_again_changes_nothing() {
     let service = Service::start().await;
-    service.register("ran").await;
+    service.register("someone").await;
     let before = (
         service.rows("accounts").await,
         service.rows("sessions").await,
@@ -29,7 +30,7 @@ async fn integration_migrating_a_full_database_again_changes_nothing() {
     );
     assert_eq!(
         service
-            .sign_in("ran", crate::support::PASSWORD)
+            .sign_in("someone", crate::support::PASSWORD)
             .await
             .status,
         StatusCode::CREATED
@@ -48,7 +49,7 @@ async fn integration_every_later_migration_leaves_existing_accounts_untouched() 
         let mut connection = sqlx::PgConnection::connect(&db.url).await.unwrap();
         first.run(&mut connection).await.unwrap();
         let insert = "INSERT INTO accounts (username, password_hash, recovery_hash, created_at) \
-                      VALUES ('ran', 'hash', $1, now()) RETURNING id";
+                      VALUES ('someone', 'hash', $1, now()) RETURNING id";
         let id: i64 = sqlx::query_scalar(insert)
             .bind(&[0u8][..])
             .fetch_one(&mut connection)
@@ -60,8 +61,24 @@ async fn integration_every_later_migration_leaves_existing_accounts_untouched() 
             .fetch_one(&mut connection)
             .await
             .unwrap();
-        assert_eq!(row, (id, "ran".to_owned()));
+        assert_eq!(row, (id, "someone".to_owned()));
         connection.close().await.unwrap();
         database.close().await;
     }
+}
+
+#[tokio::test]
+async fn integration_an_older_binary_starts_on_a_database_with_newer_migrations() {
+    let service = Service::start().await;
+    let mut connection = sqlx::PgConnection::connect(&service.db.url).await.unwrap();
+    let newer = "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+                 VALUES (9999, 'from the next release', true, $1, 1)";
+    sqlx::query(newer)
+        .bind(&[0u8][..])
+        .execute(&mut connection)
+        .await
+        .unwrap();
+    connection.close().await.unwrap();
+    service.database.migrate().await.unwrap();
+    service.register("someone").await;
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.283279
-+ Revised: 	2026/12/23 15:49:20.570563
++ Revised: 	2026/12/24 12:40:16.671806
 */
 
 //! The training log: sending again, what is refused, and reading by cursor. Writers at once are in
@@ -33,7 +33,7 @@ pub async fn send(service: &Service, token: &str, records: Vec<Value>) -> Answer
 #[tokio::test]
 async fn integration_records_come_back_in_the_order_received() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let first = send(&service, &token, vec![record(5), record(2)]).await;
     assert_eq!(
         (first.status, &first.body),
@@ -54,7 +54,7 @@ async fn integration_records_come_back_in_the_order_received() {
 #[tokio::test]
 async fn integration_sending_again_changes_nothing_and_the_first_version_stays() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     send(&service, &token, records(0..3)).await;
     let changed = json!({"id": id(1), "at": 1, "event": {"kind": "other"}});
     let twice = json!({"id": id(9).to_uppercase(), "at": 2, "event": {}});
@@ -70,7 +70,7 @@ async fn integration_sending_again_changes_nothing_and_the_first_version_stays()
 #[tokio::test]
 async fn integration_an_event_comes_back_as_the_text_sent() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let event = r#"{ "z":1.0, "a":"\u0000", "z":[1e2 , 18446744073709551616] }"#;
     let body = format!(
         r#"{{"records":[{{"id":"{}","at":-1,"event":{event}}}]}}"#,
@@ -87,9 +87,9 @@ async fn integration_an_event_comes_back_as_the_text_sent() {
 #[tokio::test]
 async fn integration_an_account_sees_only_its_own_records() {
     let service = Service::start().await;
-    let (ran, _) = service.register("ran").await;
+    let (someone, _) = service.register("someone").await;
     let (other, _) = service.register("other").await;
-    send(&service, &ran, records(0..2)).await;
+    send(&service, &someone, records(0..2)).await;
     assert_eq!(send(&service, &other, records(0..1)).await.body["kept"], 1);
     let seen = service.get("/v1/records", &other).await;
     assert_eq!(seen.body["records"], json!(records(0..1)));
@@ -98,7 +98,7 @@ async fn integration_an_account_sees_only_its_own_records() {
 #[tokio::test]
 async fn integration_a_batch_with_a_bad_record_keeps_none_and_names_it() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let large = json!({"k": "x".repeat(64 * 1024)});
     let bad = [
         json!({"id": id(2), "at": 1, "event": [1]}),
@@ -129,7 +129,7 @@ async fn integration_a_batch_with_a_bad_record_keeps_none_and_names_it() {
 #[tokio::test]
 async fn integration_a_request_holds_1_to_500_records_and_2_mib() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let over = send(&service, &token, records(0..501)).await;
     assert_eq!(
         (over.status, code(&over)),
@@ -164,7 +164,7 @@ async fn integration_a_request_holds_1_to_500_records_and_2_mib() {
 #[tokio::test]
 async fn integration_large_records_come_in_smaller_pages_and_none_is_skipped() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let event = json!({"k": "x".repeat(60_000)});
     for batch in 0..3 {
         let batch = (0..30).map(|n| json!({"id": id(batch * 30 + n), "at": 1, "event": event}));
@@ -179,7 +179,7 @@ async fn integration_large_records_come_in_smaller_pages_and_none_is_skipped() {
 #[tokio::test]
 async fn integration_pages_follow_the_cursor_and_bad_ones_are_refused() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let empty = service.get("/v1/records", &token).await;
     assert_eq!(empty.body, json!({"records": [], "next": 0, "more": false}));
     send(&service, &token, records(0..5)).await;
@@ -201,7 +201,7 @@ async fn integration_pages_follow_the_cursor_and_bad_ones_are_refused() {
 #[tokio::test]
 async fn integration_a_full_account_takes_no_new_record_but_knows_its_own() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     fill(&service, 199_999).await;
     let over = send(&service, &token, records(0..2)).await;
     assert_eq!(

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.678325
-+ Revised: 	2026/12/23 16:36:01.557877
++ Revised: 	2026/12/24 12:40:01.945715
 -->
 
 <div align="center">
@@ -102,7 +102,7 @@ An account that pays through Stripe is left alone by both.
 
 ## License
 
-[PayBack License (PBL) v2.0](LICENSE): free for personal and non-commercial use; commercial use is subject to the
+[PayBack License (PBL) v2.1](LICENSE): free for personal and non-commercial use; commercial use is subject to the
 license's revenue-sharing terms.
 
 ---

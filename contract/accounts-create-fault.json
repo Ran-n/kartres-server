@@ -4,7 +4,7 @@
     "method": "POST",
     "path": "/v1/accounts",
     "body": {
-      "username": "someone",
+      "username": "newcomer",
       "password": "correct horse battery",
       "device_name": "Phone"
     }

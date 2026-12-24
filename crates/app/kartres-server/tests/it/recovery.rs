@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.355253
-+ Revised: 	2026/12/23 15:49:20.772763
++ Revised: 	2026/12/24 12:40:16.990338
 */
 
 //! Getting back in with the recovery code.
@@ -18,11 +18,11 @@ fn recover(username: &str, code: &str) -> Value {
 #[tokio::test]
 async fn integration_recovery_gives_a_new_code_and_ends_every_other_session() {
     let service = Service::start().await;
-    let (token, recovery) = service.register("ran").await;
+    let (token, recovery) = service.register("someone").await;
     let typed = recovery.to_lowercase().replace('-', "");
     let answer = service
         .call(Method::POST, "/v1/accounts/recover")
-        .json(recover("ran", &typed))
+        .json(recover("someone", &typed))
         .send()
         .await;
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
@@ -40,16 +40,16 @@ async fn integration_recovery_gives_a_new_code_and_ends_every_other_session() {
     );
     assert_eq!(service.rows("sessions").await, 1);
     assert_eq!(
-        service.sign_in("ran", PASSWORD).await.status,
+        service.sign_in("someone", PASSWORD).await.status,
         StatusCode::UNAUTHORIZED
     );
     assert_eq!(
-        service.sign_in("ran", "the new password").await.status,
+        service.sign_in("someone", "the new password").await.status,
         StatusCode::CREATED
     );
     let again = service
         .call(Method::POST, "/v1/accounts/recover")
-        .json(recover("ran", &recovery))
+        .json(recover("someone", &recovery))
         .send()
         .await;
     assert_eq!(
@@ -61,10 +61,10 @@ async fn integration_recovery_gives_a_new_code_and_ends_every_other_session() {
 #[tokio::test]
 async fn integration_a_wrong_code_or_an_unknown_name_is_refused_alike() {
     let service = Service::start().await;
-    let (_, recovery) = service.register("ran").await;
-    let wrong = recover("ran", "AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA");
+    let (_, recovery) = service.register("someone").await;
+    let wrong = recover("someone", "AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA");
     let unknown = recover("nobody", &recovery);
-    let garbled = recover("ran", "not a code");
+    let garbled = recover("someone", "not a code");
     for body in [wrong, unknown, garbled] {
         let answer = service
             .call(Method::POST, "/v1/accounts/recover")

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.054532
-+ Revised: 	2026/12/23 15:49:18.585849
++ Revised: 	2026/12/24 12:40:14.609258
 */
 
 //! Registering, showing, changing the password of and deleting an account.
@@ -16,7 +16,7 @@ async fn integration_registering_answers_a_token_a_recovery_code_and_the_account
     let service = Service::start().await;
     let answer = service
         .call(Method::POST, "/v1/accounts")
-        .json(credentials("Ran_Hash"))
+        .json(credentials("Some_One"))
         .send()
         .await;
     assert_eq!(answer.status, StatusCode::CREATED);
@@ -29,7 +29,7 @@ async fn integration_registering_answers_a_token_a_recovery_code_and_the_account
             .count(),
         8
     );
-    assert_eq!(answer.body["account"]["username"], "ran_hash");
+    assert_eq!(answer.body["account"]["username"], "some_one");
 }
 
 #[tokio::test]
@@ -45,7 +45,7 @@ async fn integration_a_bad_name_a_weak_password_and_a_taken_name_are_refused() {
         (answer.status, code(&answer)),
         (StatusCode::UNPROCESSABLE_ENTITY, "bad_username")
     );
-    let weak = json!({"username": "ran", "password": "short", "device_name": "Laptop"});
+    let weak = json!({"username": "someone", "password": "short", "device_name": "Laptop"});
     let answer = service
         .call(Method::POST, "/v1/accounts")
         .json(weak)
@@ -55,10 +55,10 @@ async fn integration_a_bad_name_a_weak_password_and_a_taken_name_are_refused() {
         (answer.status, code(&answer)),
         (StatusCode::UNPROCESSABLE_ENTITY, "weak_password")
     );
-    service.register("ran").await;
+    service.register("someone").await;
     let answer = service
         .call(Method::POST, "/v1/accounts")
-        .json(credentials("RAN"))
+        .json(credentials("SOMEONE"))
         .send()
         .await;
     assert_eq!(
@@ -72,12 +72,12 @@ async fn integration_two_registrations_of_one_name_at_once_give_one_account() {
     let service = Service::start().await;
     let first = service
         .call(Method::POST, "/v1/accounts")
-        .json(credentials("ran"))
+        .json(credentials("someone"))
         .from("203.0.113.8")
         .send();
     let second = service
         .call(Method::POST, "/v1/accounts")
-        .json(credentials("ran"))
+        .json(credentials("someone"))
         .from("203.0.113.9")
         .send();
     let (first, second) = tokio::join!(first, second);
@@ -90,7 +90,7 @@ async fn integration_two_registrations_of_one_name_at_once_give_one_account() {
 #[tokio::test]
 async fn integration_registration_closes_at_the_account_limit() {
     let service = Service::with_max_accounts(1).await;
-    service.register("ran").await;
+    service.register("someone").await;
     let answer = service
         .call(Method::POST, "/v1/accounts")
         .json(credentials("other"))
@@ -105,22 +105,22 @@ async fn integration_registration_closes_at_the_account_limit() {
 #[tokio::test]
 async fn integration_the_account_is_shown_to_its_session() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let answer = service
         .call(Method::GET, "/v1/account")
         .token(&token)
         .send()
         .await;
     assert_eq!(answer.status, StatusCode::OK);
-    assert_eq!(answer.body["username"], "ran");
+    assert_eq!(answer.body["username"], "someone");
     assert!(answer.body["created_at"].is_string());
 }
 
 #[tokio::test]
 async fn integration_changing_the_password_ends_the_other_sessions() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
-    let other = token_of(&service.sign_in("ran", PASSWORD).await);
+    let (token, _) = service.register("someone").await;
+    let other = token_of(&service.sign_in("someone", PASSWORD).await);
     let wrong = service.change_password(&token, "not the password").await;
     assert_eq!(code(&wrong), "wrong_credentials");
     let changed = service.change_password(&token, PASSWORD).await;
@@ -133,17 +133,17 @@ async fn integration_changing_the_password_ends_the_other_sessions() {
         service.get("/v1/account", &token).await.status,
         StatusCode::OK
     );
-    let old = service.sign_in("ran", PASSWORD).await;
+    let old = service.sign_in("someone", PASSWORD).await;
     assert_eq!(old.status, StatusCode::UNAUTHORIZED);
-    let new = service.sign_in("ran", NEW_PASSWORD).await;
+    let new = service.sign_in("someone", NEW_PASSWORD).await;
     assert_eq!(new.status, StatusCode::CREATED);
 }
 
 #[tokio::test]
 async fn integration_deleting_the_account_leaves_no_row() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
-    service.sign_in("ran", PASSWORD).await;
+    let (token, _) = service.register("someone").await;
+    service.sign_in("someone", PASSWORD).await;
     let wrong = json!({"password": "not the password"});
     let answer = service
         .call(Method::DELETE, "/v1/account")
@@ -178,13 +178,13 @@ async fn integration_bodies_that_are_not_json_too_big_or_wrong_are_refused_in_th
         (answer.status, code(&answer)),
         (StatusCode::UNSUPPORTED_MEDIA_TYPE, "not_json")
     );
-    let answer = call().json(json!({"username": "ran"})).send().await;
+    let answer = call().json(json!({"username": "someone"})).send().await;
     assert_eq!(
         (answer.status, code(&answer)),
         (StatusCode::BAD_REQUEST, "bad_request")
     );
     let big =
-        json!({"username": "ran", "password": "x".repeat(17 * 1024), "device_name": "Laptop"});
+        json!({"username": "someone", "password": "x".repeat(17 * 1024), "device_name": "Laptop"});
     let answer = call().json(big).send().await;
     assert_eq!(
         (answer.status, code(&answer)),

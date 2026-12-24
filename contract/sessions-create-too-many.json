@@ -4,7 +4,7 @@
     "method": "POST",
     "path": "/v1/sessions",
     "body": {
-      "username": "ran",
+      "username": "someone",
       "password": "correct horse battery",
       "device_name": "Phone"
     }

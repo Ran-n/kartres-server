@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.028438
-+ Revised: 	2026/12/24 03:25:06.454549
++ Revised: 	2026/12/24 12:40:17.907351
 */
 
 //! Rate limits: at most `limit` events per key inside a sliding window, in a map of bounded size.
@@ -22,12 +22,14 @@ pub struct Window {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RetryAfter(pub u64);
 
-/// The events of each key inside the window. Holds at most `capacity` keys; past that the key
-/// added first is dropped, so a flood of addresses can't grow it without end.
+/// The events of each key inside the window. A key leaves once its last event has aged out. Holds at
+/// most `capacity` keys; past that the one with the oldest last event is dropped, so a flood of
+/// addresses can't grow it without end.
 pub struct Limiter<K> {
     window: Window,
     capacity: usize,
     events: HashMap<K, VecDeque<OffsetDateTime>>,
+    /// The keys by their last event, oldest first.
     order: VecDeque<K>,
 }
 
@@ -43,6 +45,7 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
 
     /// Whether `key` may have another event now.
     pub fn check(&mut self, key: &K, now: OffsetDateTime) -> Result<(), RetryAfter> {
+        self.drop_expired(now);
         let span = self.window.span;
         let Some(times) = self.events.get_mut(key) else {
             return Ok(());
@@ -61,10 +64,13 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
 
     /// Counts one event for `key`.
     pub fn record(&mut self, key: &K, now: OffsetDateTime) {
-        if !self.events.contains_key(key) {
+        self.drop_expired(now);
+        if self.events.contains_key(key) {
+            self.order.retain(|held| held != key);
+        } else {
             self.make_room();
-            self.order.push_back(key.clone());
         }
+        self.order.push_back(key.clone());
         let times = self.events.entry(key.clone()).or_default();
         times.push_back(now);
         if times.len() > self.window.limit {
@@ -85,6 +91,17 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
 
     pub fn is_empty(&self) -> bool {
         self.events.is_empty()
+    }
+
+    fn drop_expired(&mut self, now: OffsetDateTime) {
+        while let Some(key) = self.order.front() {
+            let last = self.events.get(key).and_then(VecDeque::back);
+            if last.is_some_and(|last| now - *last < self.window.span) {
+                return;
+            }
+            self.events.remove(key);
+            self.order.pop_front();
+        }
     }
 
     fn make_room(&mut self) {
@@ -114,11 +131,11 @@ mod tests {
     fn unit_the_sixth_failure_in_fifteen_minutes_waits_for_the_first_to_age_out() {
         let mut limiter = fifteen_minutes(5);
         for second in 0..5 {
-            assert!(limiter.check(&"ran", at(second)).is_ok());
-            limiter.record(&"ran", at(second));
+            assert!(limiter.check(&"someone", at(second)).is_ok());
+            limiter.record(&"someone", at(second));
         }
-        assert_eq!(limiter.check(&"ran", at(60)), Err(RetryAfter(840)));
-        assert!(limiter.check(&"ran", at(900)).is_ok());
+        assert_eq!(limiter.check(&"someone", at(60)), Err(RetryAfter(840)));
+        assert!(limiter.check(&"someone", at(900)).is_ok());
         assert!(limiter.check(&"other", at(60)).is_ok());
     }
 
@@ -157,11 +174,25 @@ mod tests {
     }
 
     #[test]
+    fn unit_a_key_leaves_once_its_last_event_ages_out() {
+        let mut limiter = fifteen_minutes(5);
+        limiter.record(&"a", at(0));
+        limiter.record(&"b", at(1));
+        limiter.record(&"a", at(600));
+        assert!(limiter.check(&"other", at(901)).is_ok());
+        assert_eq!(limiter.len(), 1, "b's only event has aged out");
+        limiter.record(&"c", at(1500));
+        assert_eq!(limiter.len(), 1, "a's last event has aged out too");
+        assert!(limiter.check(&"c", at(2400)).is_ok());
+        assert!(limiter.is_empty());
+    }
+
+    #[test]
     fn unit_clear_forgets_a_key() {
         let mut limiter = fifteen_minutes(1);
-        limiter.record(&"ran", at(0));
-        limiter.clear(&"ran");
+        limiter.record(&"someone", at(0));
+        limiter.clear(&"someone");
         assert!(limiter.is_empty());
-        assert!(limiter.check(&"ran", at(1)).is_ok());
+        assert!(limiter.check(&"someone", at(1)).is_ok());
     }
 }

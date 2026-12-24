@@ -3,7 +3,7 @@
     "method": "POST",
     "path": "/v1/accounts",
     "body": {
-      "username": "ran",
+      "username": "someone",
       "password": "correct horse battery",
       "device_name": "Laptop"
     }

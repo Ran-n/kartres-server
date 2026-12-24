@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.862293
-+ Revised: 	2026/12/23 15:49:18.277374
++ Revised: 	2026/12/24 12:40:19.650394
 -->
 
 # Design decisions
@@ -20,6 +20,7 @@
 | [008](#adr-008-https-to-stripe) | rustls on aws-lc-rs with built-in roots | Accepted |
 | [009](#adr-009-any-origin-may-call) | Any origin may call | Accepted |
 | [010](#adr-010-deployment-without-installer-or-updater) | Static binaries and a deploy script | Accepted |
+| [011](#adr-011-an-older-release-runs-on-newer-tables) | An older release runs on newer tables | Accepted |
 
 ## ADR-001: Rust and axum
 
@@ -35,6 +36,10 @@ at registration and replaced on every use.
 **Consequences.** Nothing to send mail with. A person who loses both the password and the code loses the account, and
 the app says so when it shows the code. An answer that holds a new code is prepared before the code is stored, so
 that nothing can fail between the two.
+**An old password gives nothing once replaced.** Checking a password takes a while, and a recovery or a change can finish
+meanwhile. So starting a session and changing the password write only while the hash that was checked is still the
+account's (and, for a change, while the asking session exists), in the same statement; starting a session waits for a
+change in flight. Otherwise the answer is that of a wrong password.
 
 ## ADR-003: The source tree
 
@@ -48,10 +53,14 @@ Stripe and the password hash.
 ## ADR-004: Secrets and hashing
 
 **Decision.** Passwords: Argon2id at OWASP's minimum (19 MiB, 2 iterations, 1 lane), on the blocking pool behind a
-semaphore of one, with at most 8 waiting (more answer 503 `busy`), so hashing never holds more than 19 MiB. An unknown
-username is checked against a dummy hash, so it costs the same as a wrong password. Tokens (256 bits) and recovery
-codes (160 bits) are random, so they are stored as BLAKE3 hashes: a slow hash adds nothing to a random secret.
-Rate-limit counters live in memory, at most 10,000 keys per limit; a restart forgets them.
+semaphore of one, with at most 8 waiting (more answer 503 `busy`), so hashing never holds more than 19 MiB. The turn
+belongs to the hash and not to the request, so a client that disconnects doesn't let a second hash start beside its own.
+An unknown username is checked against a dummy hash, so it costs the same as a wrong password. Tokens (256 bits) and
+recovery codes (160 bits) are random, so they are stored as BLAKE3 hashes: a slow hash adds nothing to a random secret.
+**Rate limits** live in memory, at most 10,000 keys per limit; a key leaves when its last event ages out, and a restart
+forgets them all. By name, only what can be a username is counted, so nothing unchecked is kept. By address, IPv6 counts
+as its /64, because one subscriber holds all of it. `CF-Connecting-IP` is believed only from this computer, where the
+tunnel runs. A registration refused for what was sent counts too, and a taken name is refused before the slow hash.
 
 ## ADR-005: Preferences are one opaque document
 
@@ -74,7 +83,8 @@ account's row, then numbers its records on from the last one. Writes of one acco
 the limit of 200,000 is checked against. A stored counter would repeat that fact.
 **Keys.** `(account_id, seq)` and `(account_id, id)` both determine a row, and nothing else determines anything: BCNF.
 **Pages** also end after 2 MiB of events, so 500 large ones never sit in memory at once. The export reads the same pages
-as the download goes and holds no connection while the reader is slow.
+as the download goes and holds no connection while the reader is slow. An account deleted meanwhile reads as an empty last
+page, so the export asks whether the account is still there before it closes the file, and cuts the download if not.
 
 ## ADR-007: Subscriptions
 
@@ -82,6 +92,8 @@ as the download goes and holds no connection while the reader is slow.
 subscriptions and keep what is true now. All of them are read, so late news about an ended one never hides its
 successor. Reading and storing happen in the account's turn (a lock in memory: there is one server process), so an
 older answer can't be stored over a newer one. The signature is checked by hand as Stripe documents it.
+**Anyone can call the webhook**, so a call without a signature is refused unread, an event is at most 256 KiB (Stripe's
+are a few), and only 4 over 16 KiB are held at once. One more is refused, not kept waiting: Stripe sends its own again.
 **What is kept.** The customer, and the live subscription's id, end and whether it renews. Whether it is active now
 depends on the time, so it is computed on reading. `active`, `trialing` and `past_due` count as live: Stripe retries a
 failed card and ends the subscription itself when it gives up. A renewing one counts for 3 more days after its period,
@@ -118,4 +130,13 @@ holds, never by a cookie, so a foreign page has nothing to abuse.
 **Decision.** This is a server process with no window and no user to click an update. It ships static musl binaries for
 `aarch64` and `x86_64` Linux only, signed with Kartres's release key, and `packaging/linux/deploy.sh` replaces both the
 installer and the updater: it checks the BLAKE3 sum and the signature, installs beside the previous release, switches,
-and switches back when `/healthz` doesn't answer within 30 s. `test-deploy.sh` proves each path.
+and switches back when `/healthz` doesn't answer within 30 s. Each release keeps its units and `backup.sh`, so going back
+restores those too. `test-deploy.sh` proves each path.
+
+## ADR-011: An older release runs on newer tables
+
+**Context.** Migrations run when the service starts, and a deploy that fails goes back to the release before. sqlx refuses
+by default to start on a database with migrations the binary doesn't know, so going back would have failed too.
+**Decision.** Migrations the binary doesn't know are ignored, and every migration stays backward compatible by one release
+([how](deployment.md#migrations)). There are no down migrations: undoing one could lose what was written since.
+**Consequences.** Removing or renaming a column takes two releases. Going back more than one release isn't covered.

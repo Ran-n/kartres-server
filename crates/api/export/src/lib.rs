@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:49.500707
-+ Revised: 	2026/12/24 03:25:05.586360
++ Revised: 	2026/12/24 12:40:13.306504
 */
 
 //! `GET /v1/account/export`: everything held about the account, as one JSON download. The log is
@@ -134,6 +134,8 @@ async fn records(
     if page.more {
         return Ok((text, Step::Records(page.next)));
     }
+    // A deleted account's log reads as an empty last page; its absence tells the two apart.
+    state.accounts.account(account).await?;
     text.push_str("]}");
     Ok((text, Step::Done))
 }

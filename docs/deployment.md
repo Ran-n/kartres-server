@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.633408
-+ Revised: 	2026/12/24 00:47:06.978809
++ Revised: 	2026/12/24 12:40:19.554416
 -->
 
 # Deploying the server
@@ -43,8 +43,9 @@ chmod 0640 /etc/kartres-server/env && chgrp kartres_server /etc/kartres-server/e
 ```
 
 The service and its backups connect over the local socket with peer authentication, as the `kartres_server` system user,
-so no password is stored. Pick a free loopback port (`ss -ltnp`) if 8092 is taken, and put the same port in
-`KARTRES_DEPLOY_HEALTH` when deploying.
+so no password is stored. Pick a free loopback port (`ss -ltnp`) if 8092 is taken, and check the same port when
+deploying: `KARTRES_DEPLOY_HEALTH='curl -fsS -o /dev/null http://127.0.0.1:<port>/healthz'`. Keep it a loopback address:
+the client's address is taken from `CF-Connecting-IP` only when the tunnel calls from the same computer.
 
 ## Deploying a release
 
@@ -57,12 +58,28 @@ packaging/linux/deploy.sh --host <ssh host> --binary kartres-server-<version>-li
 On the server it checks the BLAKE3 sum and the signature, installs the binary as
 `/opt/kartres-server/releases/<version>/kartres-server`, installs the units and `backup.sh`, points
 `/opt/kartres-server/current` at the new release, restarts the service and waits up to 30 s for `/healthz`. If that
-doesn't answer, it points `current` back at the previous release and restarts it. The previous release is kept; older
-ones are deleted. Then enable the units the first time:
+doesn't answer, it puts back the previous release with its own units and `backup.sh`, which each release keeps beside its
+binary, and restarts it. (A release deployed before that was so has none there; the newer ones then stay.) The previous
+release is kept, also when the running one is deployed again; older ones are deleted.
+
+`KARTRES_DEPLOY_HEALTH` (the health check, a shell command) and `KARTRES_DEPLOY_WAIT` (the seconds to wait for it) can be
+set on your computer; `deploy.sh` hands them to the server.
+
+Then enable the units the first time:
 
 ```sh
 systemctl enable --now kartres-server kartres-server-backup.timer
 ```
+
+## Migrations
+
+The service brings its tables up to date when it starts, and going back to the previous release doesn't undo that: the
+older binary starts on the newer tables and leaves the migrations it doesn't know alone. So **a migration must stay
+backward compatible by one release**: the release before it has to work on the tables it leaves.
+
+- Add tables, and columns that are nullable or have a default.
+- Remove or rename in two releases: the first stops using the old name, the next drops it.
+- Never change a migration that was released: its checksum is stored, and the service then refuses to start.
 
 ## Stripe
 
@@ -111,8 +128,8 @@ OS leaves it off, and `systemctl show kartres-server -p MemoryCurrent` then says
 ## Backups
 
 `kartres-server-backup.timer` runs `backup.sh` nightly: a `pg_dump -Fc` of the service's own database into
-`/var/backups/kartres-server`, mode 0600, the newest 14 kept. A failed dump fails the unit, so `systemctl --failed`
-shows it. To restore into a scratch database:
+`/var/backups/kartres-server`, mode 0600, the newest 14 kept. A failed dump is deleted and fails the unit, so
+`systemctl --failed` shows it. To restore into a scratch database:
 
 ```sh
 sudo -u postgres createdb kartres_server_restore

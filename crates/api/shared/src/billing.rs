@@ -1,20 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:50.361139
-+ Revised: 	2026/12/24 03:25:05.668294
++ Revised: 	2026/12/24 12:40:13.431942
 */
 
 //! Payments as the routes use them. Everything that reads an account's subscription from Stripe and
 //! then writes it here takes that account's turn first: two such calls at once could otherwise store
 //! an older answer over a newer one, or make a customer for an account being deleted.
 
-use kartres_server_accounts::AccountId;
+use kartres_server_accounts::{AccountId, CryptoError};
 use kartres_server_subscriptions::{
     CustomerId, Held, Offer, PaymentError, Payments, WebhookSecret, current,
 };
 use std::sync::Arc;
 use time::{Duration, OffsetDateTime};
-use tokio::sync::{Mutex, MutexGuard};
+use tokio::sync::{Mutex, MutexGuard, Semaphore, SemaphorePermit};
 
 use crate::{ApiError, AppState, LOG};
 
@@ -24,6 +24,8 @@ const TURNS: usize = 16;
 const OFFER_LASTS: Duration = Duration::hours(1);
 /// …or after a failure, so visitors don't queue behind a Stripe that is down.
 const OFFER_RETRY: Duration = Duration::minutes(1);
+/// This many large webhook bodies are held in memory at once.
+pub const LARGE_EVENTS: usize = 4;
 
 /// Stripe, for a server that takes subscriptions.
 pub struct Billing {
@@ -31,6 +33,7 @@ pub struct Billing {
     pub webhook: WebhookSecret,
     turns: [Mutex<()>; TURNS],
     offer: Mutex<Option<SeenOffer>>,
+    large_events: Semaphore,
 }
 
 /// The last answer about the price: `None` inside when Stripe never gave one.
@@ -46,6 +49,7 @@ impl Billing {
             webhook,
             turns: std::array::from_fn(|_| Mutex::new(())),
             offer: Mutex::new(None),
+            large_events: Semaphore::new(LARGE_EVENTS),
         }
     }
 
@@ -53,6 +57,14 @@ impl Billing {
     pub async fn turn(&self, account: AccountId) -> MutexGuard<'_, ()> {
         let place = account.0.unsigned_abs() % TURNS as u64;
         self.turns[place as usize].lock().await
+    }
+
+    /// Room to read one large webhook body, until the permit drops. Refused rather than waited for:
+    /// anyone can send one, and Stripe sends its event again.
+    pub fn room_for_large_event(&self) -> Result<SemaphorePermit<'_>, ApiError> {
+        self.large_events
+            .try_acquire()
+            .map_err(|_| CryptoError::Busy.into())
     }
 
     /// The price on sale, at most an hour old, or older while Stripe doesn't answer.

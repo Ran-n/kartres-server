@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:51.189989
-+ Revised: 	2026/12/24 03:25:05.797807
++ Revised: 	2026/12/24 12:40:14.299013
 */
 
 //! What every route reads: the stores, the services and the rate limits.
@@ -9,7 +9,7 @@
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use kartres_server_accounts::{AccountId, AccountStore, Clock, Crypto, Limiter, Window};
+use kartres_server_accounts::{AccountId, AccountStore, Clock, Crypto, Limiter, Username, Window};
 use kartres_server_preferences::PreferenceStore;
 use kartres_server_records::RecordStore;
 use kartres_server_subscriptions::SubscriptionStore;
@@ -38,11 +38,13 @@ pub struct AppState {
 /// The rate limits, kept in memory.
 pub struct Limits {
     /// Failed sign-ins and recoveries per username: 5 in 15 minutes.
-    pub failures_by_name: Mutex<Limiter<String>>,
+    pub failures_by_name: Mutex<Limiter<Username>>,
     /// The same per client address: 20 in 15 minutes.
     pub failures_by_address: Mutex<Limiter<IpAddr>>,
     /// New accounts per address: 5 a day.
     pub signups_by_address: Mutex<Limiter<IpAddr>>,
+    /// Refused registrations per address: 20 in 15 minutes.
+    pub refused_signups_by_address: Mutex<Limiter<IpAddr>>,
     /// Checkout and portal pages opened per account: 20 an hour.
     pub payment_pages_by_account: Mutex<Limiter<AccountId>>,
 }
@@ -54,6 +56,7 @@ impl Default for Limits {
             failures_by_name: limiter(5, fifteen_minutes),
             failures_by_address: limiter(20, fifteen_minutes),
             signups_by_address: limiter(5, Duration::days(1)),
+            refused_signups_by_address: limiter(20, fifteen_minutes),
             payment_pages_by_account: limiter(20, Duration::hours(1)),
         }
     }

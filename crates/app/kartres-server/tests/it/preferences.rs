@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.213139
-+ Revised: 	2026/12/23 15:49:20.462688
++ Revised: 	2026/12/24 12:40:16.299948
 */
 
 //! Synced preferences: revisions, a stale save, clearing.
@@ -22,7 +22,7 @@ async fn save(service: &Service, token: &str, revision: Option<&str>, document: 
 #[tokio::test]
 async fn integration_preferences_start_empty_and_each_save_raises_the_revision() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let empty = service.get("/v1/preferences", &token).await;
     assert_eq!(empty.body, json!({"revision": 0, "document": null}));
     let first = save(&service, &token, Some("0"), json!({"theme": "light"})).await;
@@ -39,7 +39,7 @@ async fn integration_preferences_start_empty_and_each_save_raises_the_revision()
 #[tokio::test]
 async fn integration_two_saves_of_one_revision_give_one_200_and_one_412() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     save(&service, &token, Some("0"), json!({"n": 0})).await;
     let left = save(&service, &token, Some("1"), json!({"n": 1}));
     let right = save(&service, &token, Some("1"), json!({"n": 2}));
@@ -60,7 +60,7 @@ async fn integration_two_saves_of_one_revision_give_one_200_and_one_412() {
 #[tokio::test]
 async fn integration_a_save_without_a_revision_or_of_a_non_object_is_refused() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let unnamed = save(&service, &token, None, json!({"theme": "light"})).await;
     assert_eq!(
         (unnamed.status, code(&unnamed)),
@@ -87,7 +87,7 @@ async fn integration_a_save_without_a_revision_or_of_a_non_object_is_refused() {
 #[tokio::test]
 async fn integration_clearing_keeps_a_higher_revision() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     save(&service, &token, Some("0"), json!({"theme": "light"})).await;
     let call = service
         .call(Method::DELETE, "/v1/preferences")
@@ -102,7 +102,7 @@ async fn integration_clearing_keeps_a_higher_revision() {
 #[tokio::test]
 async fn integration_a_document_with_a_nul_escape_is_kept() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let document = json!({"note": "a\u{0}b"});
     let saved = save(&service, &token, Some("0"), document.clone()).await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);

@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:20:02.880944
-#+ Revised: 	2026/12/23 15:20:02.880944
+#+ Revised: 	2026/12/24 12:40:19.849975
 # ------------------------------------------------------------------------------
 
 # Deploys a release of the service to a Linux server, keeping the previous one to go back to.
@@ -12,21 +12,36 @@
 # copies the binary, its .b3 and .minisig, this script, the units and backup.sh to the host, then runs
 #   deploy.sh --on-server <folder>
 # there with sudo. That checks the BLAKE3 sum and the signature, installs the binary beside the old
-# one, switches, restarts, waits for /healthz and switches back when it doesn't answer in time.
+# one, switches, restarts, waits for /healthz and switches back when it doesn't answer in time. Each
+# release keeps its units and backup.sh beside its binary, so going back brings those back too.
 #
-# On the server, these variables change where and how (the tests use them):
-#   KARTRES_DEPLOY_ROOT       prefix for every installed path (default: empty, so /opt, /etc)
-#   KARTRES_DEPLOY_SYSTEMCTL  the systemctl command (default: systemctl)
+# Set on your computer or on the server, these change how the new release is checked:
 #   KARTRES_DEPLOY_HEALTH     the health check (default: curl -fsS -o /dev/null http://127.0.0.1:8092/healthz)
 #   KARTRES_DEPLOY_WAIT       seconds to wait for it (default: 30)
+# On the server only, these change where and how (the tests use them):
+#   KARTRES_DEPLOY_ROOT       prefix for every installed path (default: empty, so /opt, /etc)
+#   KARTRES_DEPLOY_SYSTEMCTL  the systemctl command (default: systemctl)
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 service=kartres-server
+units="$service.service $service-backup.service $service-backup.timer"
 
 fail() {
     echo "deploy.sh: $*" >&2
     exit 1
+}
+
+# <text> as one word for the server's shell.
+quoted() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+# The settings made on this computer, as `NAME='value'` words. sudo clears the environment, so they
+# travel as arguments of env.
+settings() {
+    [ -z "${KARTRES_DEPLOY_HEALTH:-}" ] || printf 'KARTRES_DEPLOY_HEALTH=%s ' "$(quoted "$KARTRES_DEPLOY_HEALTH")"
+    [ -z "${KARTRES_DEPLOY_WAIT:-}" ] || printf 'KARTRES_DEPLOY_WAIT=%s ' "$(quoted "$KARTRES_DEPLOY_WAIT")"
 }
 
 remote() {
@@ -40,7 +55,7 @@ remote() {
         "$here/$service.service" "$here/$service-backup.service" "$here/$service-backup.timer" "$host:$folder/"
     scp -q -o BatchMode=yes "$key" "$host:$folder/release-key.pub"
     status=0
-    ssh -o BatchMode=yes "$host" sudo sh "$folder/deploy.sh" --on-server "$folder" || status=$?
+    ssh -o BatchMode=yes "$host" "sudo env $(settings)sh" "$folder/deploy.sh" --on-server "$folder" || status=$?
     ssh -o BatchMode=yes "$host" rm -rf -- "$folder"
     return "$status"
 }
@@ -63,13 +78,31 @@ verify() {
     minisign -Vqm "$asset" -p "$folder/release-key.pub" || fail "the signature doesn't verify"
 }
 
-install_files() {
+# Puts the release's binary, units and backup.sh in its own folder.
+install_release() {
     asset=$1 folder=$2 release=$3 root=$4
-    install -d -m 0755 "$root/opt/$service/releases/$release" "$root/etc/systemd/system"
+    install -d -m 0755 "$root/opt/$service/releases/$release"
     install -m 0755 "$asset" "$root/opt/$service/releases/$release/$service"
-    install -m 0755 "$folder/backup.sh" "$root/opt/$service/backup.sh"
-    for unit in "$service.service" "$service-backup.service" "$service-backup.timer"; do
-        install -m 0644 "$folder/$unit" "$root/etc/systemd/system/$unit"
+    install -m 0755 "$folder/backup.sh" "$root/opt/$service/releases/$release/backup.sh"
+    for unit in $units; do
+        install -m 0644 "$folder/$unit" "$root/opt/$service/releases/$release/$unit"
+    done
+}
+
+# Puts the units and backup.sh kept with <kept> in use. A release from before they were kept has none:
+# then those in use stay.
+use_support_files() {
+    root=$1 kept="$1/opt/$service/releases/$2"
+    for file in $units backup.sh; do
+        if [ ! -f "$kept/$file" ]; then
+            echo "deploy.sh: $2 kept no $file; the units and backup.sh in use stay" >&2
+            return 0
+        fi
+    done
+    install -d -m 0755 "$root/etc/systemd/system"
+    install -m 0755 "$kept/backup.sh" "$root/opt/$service/backup.sh"
+    for unit in $units; do
+        install -m 0644 "$kept/$unit" "$root/etc/systemd/system/$unit"
     done
 }
 
@@ -114,19 +147,22 @@ on_server() {
     release=$("$asset" --version | sed 's/^kartres-server //')
     [ -n "$release" ] || fail "the binary didn't say its version"
     previous=$(readlink "$root/opt/$service/current" 2>/dev/null | sed 's|^releases/||' || true)
-    install_files "$asset" "$folder" "$release" "$root"
+    install_release "$asset" "$folder" "$release" "$root"
+    use_support_files "$root" "$release"
     switch_to "$root" "$release"
     $systemctl daemon-reload
     $systemctl restart "$service"
     if healthy; then
-        prune "$root" "$release" "$previous"
+        # Deployed again, the running release isn't its own predecessor: the real one stays.
+        [ "$previous" = "$release" ] || prune "$root" "$release" "$previous"
         echo "deploy.sh: $release is running"
         return 0
     fi
-    if [ -z "$previous" ] || [ "$previous" = "$release" ]; then
-        fail "$release didn't answer and there is no earlier release"
-    fi
+    [ -n "$previous" ] || fail "$release didn't answer and there is no earlier release"
+    [ "$previous" != "$release" ] || fail "$release didn't answer; it was the current release already, so nothing was rolled back"
+    use_support_files "$root" "$previous"
     switch_to "$root" "$previous"
+    $systemctl daemon-reload
     $systemctl restart "$service"
     fail "$release didn't answer /healthz in time; rolled back to $previous"
 }

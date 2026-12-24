@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:49:21.919492
-+ Revised: 	2026/12/23 15:49:21.919492
++ Revised: 	2026/12/24 12:40:17.812529
 */
 
 //! Several devices sending records at once, and one reading meanwhile.
@@ -18,7 +18,7 @@ use crate::support::{Answer, Service};
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn integration_two_devices_sending_the_same_records_at_once_keep_each_once() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let (left, right) = tokio::join!(
         send(&service, &token, records(0..300)),
         send(&service, &token, records(100..400))
@@ -39,7 +39,7 @@ const EACH: u32 = 3;
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn integration_a_reader_following_the_cursor_misses_nothing_while_others_write() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let account = service.account_id().await;
     let writers: Vec<_> = (0..WRITERS)
         .map(|writer| tokio::spawn(write(service.db.url.clone(), account, writer)))

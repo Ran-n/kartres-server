@@ -1,15 +1,16 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.512181
-+ Revised: 	2026/12/23 23:09:45.890305
++ Revised: 	2026/12/24 12:40:19.485232
 -->
 
 # Kartres server API
 
 [README](../README.md) · **API** · [Deployment](deployment.md) · [Design decisions](design-decisions.md)
 
-JSON over HTTP. Request bodies are JSON (`Content-Type: application/json`) of at most 16 KiB, except records (2 MiB)
-and preferences (32 KiB). Times are RFC 3339 in UTC, except a record's `at`, which is Unix seconds.
+JSON over HTTP. Request bodies are JSON (`Content-Type: application/json`) of at most 16 KiB, except records (2 MiB),
+preferences (32 KiB) and webhook events (256 KiB). Times are RFC 3339 in UTC, except a record's `at`, which is Unix
+seconds.
 
 **Browsers.** Every answer carries `Access-Control-Allow-Origin: *` and exposes `Retry-After`; preflights are answered
 on every route and allow `Authorization`, `Content-Type` and `If-Match`. Requests are let in by the bearer token, never
@@ -49,7 +50,7 @@ Every error has the same shape, with a `snake_case` code to act on and a sentenc
 | 428 | `revision_required` | Saving preferences without `If-Match` |
 | 429 | `too_many_attempts` | A rate limit; `Retry-After` says how many seconds to wait |
 | 500 | `internal` | A fault on the server (logged) |
-| 503 | `busy` | Too many password checks waiting; try again in a moment |
+| 503 | `busy` | Too many password checks waiting, or too many large webhook events at once; try again in a moment |
 | 503 | `unavailable` | The database doesn't answer |
 | 503 | `subscriptions_closed` | This server has no Stripe settings |
 | 503 | `payments_unavailable` | Stripe doesn't answer; nothing was changed |
@@ -101,7 +102,8 @@ Register: `{"username", "password", "device_name"}` → 201 `{"token", "recovery
 
 The username is lower-cased. The recovery code is 8 groups of 4 characters (`ABCD-EFGH-…`), shown once: without
 email it is the only way back in. Errors: `bad_username`, `weak_password`, `bad_device_name`, `username_taken`,
-`registration_closed`, 429 after 5 new accounts from one address in a day.
+`registration_closed`, 429 after 5 new accounts from one address in a day, or after 20 registrations refused for their
+name, password or device name in 15 minutes.
 
 ### `POST /v1/sessions`
 
@@ -109,6 +111,8 @@ Sign in: `{"username", "password", "device_name"}` → 201 `{"token", "account"}
 
 A wrong password and an unknown username both give 401 `wrong_credentials` after the same work. After 5 failures for
 a name, or 20 from an address, in 15 minutes: 429 with `Retry-After`. A success clears the name's failures.
+What can't be a username counts for the address only. In every limit, an IPv6 address counts as its /64 network. If the
+password is changed while it is being checked, the answer is that of a wrong one.
 
 ### `DELETE /v1/sessions/current`
 
@@ -137,7 +141,8 @@ Bearer → 200 Account.
 ### `PUT /v1/account/password`
 
 Bearer, `{"current_password", "new_password"}` → 204; every other session ends. A wrong current password: 401
-`wrong_credentials`, counted like a failed sign-in.
+`wrong_credentials`, counted like a failed sign-in; so is one that another change or a recovery replaced meanwhile, or a
+session that ended meanwhile, and nothing is changed then.
 
 ### `DELETE /v1/account`
 
@@ -157,8 +162,8 @@ Bearer → 200, everything held about the account as one JSON download (`kartres
  "records": [Record, …]}
 ```
 
-Secrets (the password, the recovery code and tokens, kept only as hashes) are left out. If something fails halfway the
-connection is cut, so what arrived isn't valid JSON.
+Secrets (the password, the recovery code and tokens, kept only as hashes) are left out. If something fails halfway, or the
+account is deleted meanwhile, the connection is cut, so what arrived isn't valid JSON.
 
 ### `POST /v1/records`
 
@@ -224,6 +229,9 @@ For Stripe only: `checkout.session.completed` and `customer.subscription.created
 `Stripe-Signature`. Each makes the server ask Stripe for the customer's subscriptions and keep what is true now, so
 events may come twice or out of order. 200 also for events about nothing here; 503 makes Stripe send it again.
 
+A call without a signature, or while subscriptions are closed, is refused before its body is read. An event is at most
+256 KiB; 4 of more than 16 KiB are read at once, and one more answers 503 `busy`.
+
 ### `GET /subscription/done`
 
 `?lang=gl` → an HTML page saying the payment went through and to go back to Kartres.
@@ -235,9 +243,10 @@ events may come twice or out of order. 200 also for events about nothing here; 5
 ## Contract files
 
 `contract/*.json` holds one golden request and answer per case: at least one for every route and every error code
-above. The service's tests replay them all; the app copies the folder and checks its client against it.
+above. The service's tests replay them all; a client can copy the folder and check itself against it.
 
-- `given` is the state before the request (`tests/it/contract/given.rs`); without it, an account `ran` and nothing else.
+- `given` is the state before the request (`tests/it/contract/given.rs`); without it, an account `someone` and
+  nothing else.
 - In a request, `<token>` and `<recovery_code>` stand for that account's, and `if_match` is the `If-Match` header.
   `send` describes a body instead of writing it: `{"records": 501}`, `{"bytes": 2097152}`, or `signed` for one signed
   as Stripe does.

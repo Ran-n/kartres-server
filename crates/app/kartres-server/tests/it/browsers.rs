@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.378352
-+ Revised: 	2026/12/23 15:49:18.934928
++ Revised: 	2026/12/24 12:40:14.713671
 */
 
 //! What browsers need: cross-origin answers for the app, and the pages Stripe sends people back to.
@@ -69,7 +69,7 @@ async fn integration_errors_can_be_read_across_origins_too() {
         let call = service
             .call(Method::POST, "/v1/sessions")
             .header("origin", ORIGIN);
-        let body = json!({"username": "ran", "password": "wrong", "device_name": "d"});
+        let body = json!({"username": "someone", "password": "wrong", "device_name": "d"});
         answers.push(call.json(body).send().await);
     }
     let last = answers.last().unwrap();

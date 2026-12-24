@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.882090
-+ Revised: 	2026/12/23 15:19:48.882090
++ Revised: 	2026/12/24 12:40:11.513988
 */
 
 //! `/v1/account`: show it, change its password, delete it.
@@ -32,10 +32,17 @@ pub async fn change_password(
     address: ClientAddress,
     Json(body): Json<PasswordChange>,
 ) -> Result<StatusCode, ApiError> {
-    let username = confirm(&state, session, address, body.current_password).await?;
+    let (username, verified) = confirm(&state, session, address, body.current_password).await?;
     let password = Password::new(&body.new_password, &username)?;
     let hash = state.crypto.hash_password(password).await?;
-    state.accounts.change_password(session, hash).await?;
+    // A recovery or another change may have come first, or this device been signed out.
+    let changed = state
+        .accounts
+        .change_password(session, &verified, hash)
+        .await?;
+    if !changed {
+        return Err(refuse(&state, &username, address));
+    }
     tracing::info!(target: LOG, account = session.account.0, "password changed");
     Ok(StatusCode::NO_CONTENT)
 }
@@ -53,23 +60,26 @@ pub async fn delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Checks the account's password again, counting a wrong one as a failed sign-in.
+/// Checks the account's password again, counting a wrong one as a failed sign-in. Returns the name
+/// and the hash the password fits.
 async fn confirm(
     state: &AppState,
     session: SessionRow,
     address: ClientAddress,
     password: String,
-) -> Result<Username, ApiError> {
+) -> Result<(Username, String), ApiError> {
     let account = state.accounts.account(session.account).await?;
-    failures::check(state, &account.username, address)?;
+    let username = Username::parse(&account.username).map_err(ApiError::internal)?;
+    failures::check(state, Some(&username), address)?;
     let hash = state.accounts.password_hash(session.account).await?;
-    if !state.crypto.verify_password(password, Some(hash)).await? {
-        return Err(failures::record(
-            state,
-            &account.username,
-            address,
-            "password check",
-        ));
+    let matches = state.crypto.verify_password(password, Some(hash.clone()));
+    if matches.await? {
+        Ok((username, hash))
+    } else {
+        Err(refuse(state, &username, address))
     }
-    Username::parse(&account.username).map_err(ApiError::from)
+}
+
+fn refuse(state: &AppState, username: &Username, address: ClientAddress) -> ApiError {
+    failures::record(state, Some(username), address, "password check")
 }

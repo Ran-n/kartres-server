@@ -1,13 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:49:21.547940
-+ Revised: 	2026/12/23 15:49:21.547940
++ Revised: 	2026/12/24 12:40:17.627701
 */
 
 //! A request to the router without a socket, and its answer.
 
+use std::net::SocketAddr;
+
 use axum::Router;
 use axum::body::Body;
+use axum::extract::ConnectInfo;
 use axum::http::{HeaderMap, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::Value;
@@ -64,6 +67,12 @@ impl Call<'_> {
         answer(self.response().await).await
     }
 
+    /// A body as it is, to see whether and how it is read.
+    pub fn raw(mut self, body: Body) -> Self {
+        self.body = body;
+        self
+    }
+
     /// Whether the answer's body breaks off before its end.
     pub async fn breaks_off(self) -> bool {
         self.response().await.into_body().collect().await.is_err()
@@ -73,6 +82,8 @@ impl Call<'_> {
         let request = self
             .request
             .header("cf-connecting-ip", self.address)
+            // The tunnel calls from this computer; from elsewhere the header isn't believed.
+            .extension(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 5000))))
             .body(self.body)
             .unwrap();
         self.router.clone().oneshot(request).await.unwrap()

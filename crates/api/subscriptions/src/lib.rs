@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:51.537639
-+ Revised: 	2026/12/23 15:19:51.537639
++ Revised: 	2026/12/24 12:40:14.452593
 */
 
 //! The subscription routes: what it costs, a page to pay on, a page to manage it, Stripe's webhook,
@@ -22,7 +22,7 @@ use axum::routing::{get, post};
 use kartres_server_api_shared::{ApiError, AppState, Billing};
 
 /// The largest event taken; Stripe's are a few KiB. A refused one would be sent again for days.
-const EVENT_LIMIT: usize = 1024 * 1024;
+const EVENT_LIMIT: usize = 256 * 1024;
 
 pub fn routes() -> Router<AppState> {
     Router::new()

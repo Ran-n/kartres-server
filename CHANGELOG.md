@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/24 03:25:05.399462
++ Revised: 	2026/12/24 12:40:00.346878
 -->
 
 # Changelog
@@ -19,13 +19,32 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - The certificate permission (CAA) records an API's name needs when its parent is an alias of another host, in the deployment guide.
 - What to expect in the deployment guide when Cloudflare's only free rate-limiting rule is taken.
 - The checks fail on a dependency with a known vulnerability (`cargo audit`).
+- Limit of 20 refused registrations per address in 15 minutes, answered with 429 `too_many_attempts`.
+- Limit of 4 webhook events over 16 KiB read at once; one more answers 503 `busy`, and Stripe sends it again.
+- The rule that a migration stays backward compatible by one release, in the deployment guide.
 
 ### Changed
 
-- The license is now PBL v2.1; earlier releases stay under v2.0.
 - Recovery codes are read with a 0, 1 or 8 in place of the O, I or B it was copied from: no code has those digits.
 - The Rust checks run on the PC before each push, and every check runs on GitHub only for pull requests, releases and by hand.
 - Times are handled with the `time` crate in place of `chrono`, which is no longer maintained; answers write them in RFC 3339 as before.
+- The license is now PBL v2.1; earlier releases stay under v2.0.
+- Limited webhook events to 256 KiB instead of 1 MiB, and refused a call without a signature, or while subscriptions are closed, before reading its body.
+- Counted an IPv6 address as its /64 network in the rate limits, and an IPv4 address written as IPv6 as the same IPv4 address.
+- Refused a taken username before hashing the password.
+
+### Fixed
+
+- A sign-in or password change in flight while the password was replaced went through with the old password; it was made to answer 401 `wrong_credentials`.
+- `CF-Connecting-IP` was believed from any caller, not only from the tunnel on the same computer.
+- Text that can't be a username was kept in memory as a rate-limit key, and expired keys stayed until the limit was full.
+- Clients that disconnected during a password check let several hashes run at once, past the memory planned for one.
+- An account deleted during its export left a file that looked whole instead of a cut download.
+- A release rolled back to after a newer one had migrated the database refused to start.
+- `deploy.sh` ignored `KARTRES_DEPLOY_HEALTH` and `KARTRES_DEPLOY_WAIT` set on the deploying computer.
+- `deploy.sh` left the newer units and `backup.sh` in place after a rollback, and deleted the previous release when the running one was deployed again.
+- `backup.sh` left a half-written `.partial` file after a failed dump.
+- The API reference said the app tests itself against the `contract/` files, which it never did.
 
 ## [0.1.0] - 2026-12-23
 

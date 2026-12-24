@@ -8,7 +8,7 @@
   "response": {
     "status": 200,
     "body": {
-      "username": "ran",
+      "username": "someone",
       "created_at": "<timestamp>",
       "subscription": {
         "active": true,

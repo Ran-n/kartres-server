@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.487441
-+ Revised: 	2026/12/24 03:25:06.573533
++ Revised: 	2026/12/24 12:40:18.363298
 */
 
 //! Where accounts and sessions are kept. The database crate implements [`AccountStore`]; the rules
@@ -102,11 +102,14 @@ pub trait AccountStore: Send + Sync {
     fn account(&self, account: AccountId) -> StoreFuture<'_, Account>;
     fn credentials<'a>(&'a self, username: &'a Username) -> StoreFuture<'a, Option<Credentials>>;
     fn password_hash(&self, account: AccountId) -> StoreFuture<'_, String>;
+    /// Starts a session while `verified`, the hash the password was checked against, is still the
+    /// account's; `None` when it changed since, so an old password never outlives its change.
     fn create_session<'a>(
         &'a self,
         account: AccountId,
+        verified: &'a str,
         session: NewSession<'a>,
-    ) -> StoreFuture<'a, SessionId>;
+    ) -> StoreFuture<'a, Option<SessionId>>;
     fn session(&self, token: SecretHash) -> StoreFuture<'_, Option<SessionRow>>;
     fn touch_session(&self, session: SessionId, now: OffsetDateTime) -> StoreFuture<'_, ()>;
     fn delete_session(&self, session: SessionId) -> StoreFuture<'_, ()>;
@@ -114,8 +117,14 @@ pub trait AccountStore: Send + Sync {
     fn delete_other_sessions(&self, account: AccountId, keep: SessionId) -> StoreFuture<'_, ()>;
     /// Applies the recovery; `None` when the code changed since it was checked.
     fn recover<'a>(&'a self, recovery: Recovery<'a>) -> StoreFuture<'a, Option<SessionId>>;
-    /// Sets the password and ends every session but `keep`.
-    fn change_password(&self, keep: SessionRow, password_hash: String) -> StoreFuture<'_, ()>;
+    /// Sets the password and ends every session but `keep`; `false`, and nothing is changed, when
+    /// `verified` is no longer the account's hash or `keep` has ended.
+    fn change_password<'a>(
+        &'a self,
+        keep: SessionRow,
+        verified: &'a str,
+        password_hash: String,
+    ) -> StoreFuture<'a, bool>;
     fn delete_account(&self, account: AccountId) -> StoreFuture<'_, ()>;
     /// Deletes the sessions last used before `before`; returns how many.
     fn purge_sessions(&self, before: OffsetDateTime) -> StoreFuture<'_, u64>;

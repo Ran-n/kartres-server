@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.463889
-+ Revised: 	2026/12/24 03:25:06.141290
++ Revised: 	2026/12/24 12:40:17.180477
 */
 
 //! Signing in and out, the list of devices, and when a session ends.
@@ -16,8 +16,8 @@ use crate::support::{PASSWORD, Service, code, token_of};
 #[tokio::test]
 async fn integration_a_wrong_password_and_an_unknown_name_answer_the_same() {
     let service = Service::start().await;
-    service.register("ran").await;
-    let wrong = service.sign_in("ran", "not the password").await;
+    service.register("someone").await;
+    let wrong = service.sign_in("someone", "not the password").await;
     let unknown = service.sign_in("nobody", PASSWORD).await;
     let invalid = service.sign_in("1nvalid name", PASSWORD).await;
     for answer in [&wrong, &unknown, &invalid] {
@@ -27,9 +27,9 @@ async fn integration_a_wrong_password_and_an_unknown_name_answer_the_same() {
         );
     }
     assert_eq!(wrong.body, unknown.body);
-    let right = service.sign_in("RAN", PASSWORD).await;
+    let right = service.sign_in("SOMEONE", PASSWORD).await;
     assert_eq!(right.status, StatusCode::CREATED);
-    assert_eq!(right.body["account"]["username"], "ran");
+    assert_eq!(right.body["account"]["username"], "someone");
     assert!(right.body.get("recovery_code").is_none());
 }
 
@@ -63,7 +63,7 @@ async fn integration_a_missing_or_unknown_bearer_is_refused() {
 #[tokio::test]
 async fn integration_a_session_ends_180_days_after_its_last_use() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     service.clock.advance(Duration::days(179));
     assert_eq!(
         service
@@ -89,7 +89,7 @@ async fn integration_a_session_ends_180_days_after_its_last_use() {
 #[tokio::test]
 async fn integration_a_session_used_twice_in_a_day_is_written_once() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
+    let (token, _) = service.register("someone").await;
     let last_used = || async {
         let mut connection = PgConnection::connect(&service.db.url).await.unwrap();
         let at: time::OffsetDateTime = sqlx::query_scalar("SELECT last_used_at FROM sessions")
@@ -128,8 +128,8 @@ async fn integration_a_session_used_twice_in_a_day_is_written_once() {
 #[tokio::test]
 async fn integration_the_devices_are_listed_and_the_others_signed_out() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
-    let body = json!({"username": "ran", "password": PASSWORD, "device_name": "Phone"});
+    let (token, _) = service.register("someone").await;
+    let body = json!({"username": "someone", "password": PASSWORD, "device_name": "Phone"});
     let phone = token_of(
         &service
             .call(Method::POST, "/v1/sessions")
@@ -167,8 +167,8 @@ async fn integration_the_devices_are_listed_and_the_others_signed_out() {
 #[tokio::test]
 async fn integration_signing_out_ends_only_this_session() {
     let service = Service::start().await;
-    let (token, _) = service.register("ran").await;
-    let other = service.sign_in("ran", PASSWORD).await.body["token"]
+    let (token, _) = service.register("someone").await;
+    let other = service.sign_in("someone", PASSWORD).await.body["token"]
         .as_str()
         .unwrap()
         .to_owned();

@@ -3,7 +3,7 @@
     "method": "POST",
     "path": "/v1/accounts/recover",
     "body": {
-      "username": "ran",
+      "username": "someone",
       "recovery_code": "<recovery_code>",
       "new_password": "the new password",
       "device_name": "Laptop"
@@ -15,7 +15,7 @@
       "token": "<token>",
       "recovery_code": "<recovery_code>",
       "account": {
-        "username": "ran",
+        "username": "someone",
         "created_at": "<timestamp>",
         "subscription": {
           "active": false,

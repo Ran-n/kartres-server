@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.569337
-+ Revised: 	2026/12/23 15:49:19.411770
++ Revised: 	2026/12/24 12:40:14.972876
 */
 
 //! What a golden file's `given` means: the state the service is in before the request.
@@ -23,7 +23,7 @@ use crate::support::Service;
 const PAYING: &str = "a subscription";
 const THEN_DOWN: &str = "a subscription, then stripe down";
 
-/// The service as `given` says, with the token and the recovery code of `ran`.
+/// The service as `given` says, with the token and the recovery code of `someone`.
 pub async fn service(given: &Value) -> (Service, String, String) {
     let given = given.as_str().unwrap_or("nothing");
     let mut service = match given {
@@ -35,13 +35,13 @@ pub async fn service(given: &Value) -> (Service, String, String) {
     };
     if matches!(given, PAYING | THEN_DOWN) {
         // The recovery code isn't asked for in those files.
-        let token = service.subscriber("ran").await;
+        let token = service.subscriber("someone").await;
         if given == THEN_DOWN {
             service.stripe().mood(Mood::Failing);
         }
         return (service, token, String::new());
     }
-    let (token, recovery) = service.register("ran").await;
+    let (token, recovery) = service.register("someone").await;
     prepare(&mut service, given, &token).await;
     (service, token, recovery)
 }
@@ -54,9 +54,9 @@ async fn prepare(service: &mut Service, given: &str, token: &str) {
             checkout(service, token, "en").await;
         }
         "a grant" => {
-            let ran = Username::parse("ran").unwrap();
+            let someone = Username::parse("someone").unwrap();
             let now = service.clock.now();
-            owner::grant(&service.database, &ran, 30, now)
+            owner::grant(&service.database, &someone, 30, now)
                 .await
                 .unwrap();
         }
@@ -64,7 +64,7 @@ async fn prepare(service: &mut Service, given: &str, token: &str) {
         "a full log" => fill(service, 200_000).await,
         "five failed sign-ins" => {
             for _ in 0..5 {
-                service.sign_in("ran", "not the password").await;
+                service.sign_in("someone", "not the password").await;
             }
         }
         "a busy server" => {
@@ -92,7 +92,7 @@ async fn send_two(service: &Service, token: &str) {
 }
 
 /// Hashing that always ends in one error.
-struct Stuck(CryptoError);
+pub struct Stuck(pub CryptoError);
 
 impl Crypto for Stuck {
     fn hash_password(&self, _: Password) -> CryptoFuture<'_, String> {
