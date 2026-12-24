@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:52.811824
-+ Revised: 	2026/12/23 15:19:52.811824
++ Revised: 	2026/12/24 03:25:05.917068
 */
 
 //! `kartres-server`: reads its settings and runs the service, or does one of the owner's commands
@@ -9,11 +9,11 @@
 
 use std::process::ExitCode;
 
-use chrono::Utc;
 use kartres_server::command::Command;
 use kartres_server::config::Config;
 use kartres_server::{logging, owner};
 use kartres_server_database::Database;
+use time::OffsetDateTime;
 
 const WORKER_THREADS: usize = 2;
 const BLOCKING_THREADS: usize = 4;
@@ -60,9 +60,11 @@ async fn manage(config: &Config, command: Command) -> Result<(), String> {
     let database = Database::connect(&config.database_url.0).map_err(|error| error.to_string())?;
     let done = match &command {
         Command::Grant { username, days } => {
-            owner::grant(&database, username, *days, Utc::now()).await
+            owner::grant(&database, username, *days, OffsetDateTime::now_utc()).await
         }
-        Command::Revoke { username } => owner::revoke(&database, username, Utc::now()).await,
+        Command::Revoke { username } => {
+            owner::revoke(&database, username, OffsetDateTime::now_utc()).await
+        }
         Command::Serve | Command::Version => Ok(String::new()),
     };
     database.close().await;

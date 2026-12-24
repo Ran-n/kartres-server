@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:52.135689
-#+ Revised: 	2026/12/23 15:19:52.135689
+#+ Revised: 	2026/12/24 03:25:05.838652
 # ------------------------------------------------------------------------------
 
 [package]
@@ -28,7 +28,7 @@ kartres-server-passwords.workspace = true
 kartres-server-stripe.workspace = true
 kartres-server-subscriptions.workspace = true
 axum.workspace = true
-chrono.workspace = true
+time.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tower-http.workspace = true

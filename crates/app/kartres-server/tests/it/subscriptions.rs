@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.598530
-+ Revised: 	2026/12/23 15:49:21.301486
++ Revised: 	2026/12/24 03:25:06.190977
 */
 
 //! Subscribing through a stand-in Stripe: the offer, checkout and the portal.
 
 use axum::http::{Method, StatusCode};
-use chrono::TimeDelta;
 use serde_json::json;
+use time::Duration;
 
 use crate::stripe::{Mood, PRICE};
 use crate::support::{Answer, Service, code};
@@ -62,10 +62,10 @@ async fn integration_the_offer_is_stripes_price_asked_once_an_hour() {
     service.stripe().inside().price["unit_amount"] = json!(399);
     assert_eq!(offer().await.body, monthly);
     assert_eq!(service.stripe().calls().len(), 1);
-    service.clock.advance(TimeDelta::hours(1));
+    service.clock.advance(Duration::hours(1));
     assert_eq!(offer().await.body["amount"], 399);
     service.stripe().mood(Mood::Failing);
-    service.clock.advance(TimeDelta::hours(1));
+    service.clock.advance(Duration::hours(1));
     assert_eq!(
         offer().await.body["amount"],
         399,
@@ -73,7 +73,7 @@ async fn integration_the_offer_is_stripes_price_asked_once_an_hour() {
     );
     service.stripe().mood(Mood::Up);
     service.stripe().inside().price["active"] = json!(false);
-    service.clock.advance(TimeDelta::minutes(1));
+    service.clock.advance(Duration::minutes(1));
     assert_eq!(offer().await.body, json!({"available": false}));
 }
 
@@ -239,7 +239,7 @@ async fn integration_an_account_opens_twenty_payment_pages_an_hour() {
         (over.status, code(&over)),
         (StatusCode::TOO_MANY_REQUESTS, "too_many_attempts")
     );
-    service.clock.advance(TimeDelta::hours(1));
+    service.clock.advance(Duration::hours(1));
     assert_eq!(
         checkout(&service, &token, "en").await.status,
         StatusCode::OK

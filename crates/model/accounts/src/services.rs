@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.312873
-+ Revised: 	2026/12/23 15:19:55.312873
++ Revised: 	2026/12/24 03:25:06.496047
 */
 
 //! What the rules need from outside: the time, randomness, and the slow password hash.
@@ -9,13 +9,13 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use crate::{Password, RecoveryCode, Token};
 
 /// The current time; tests pass a fake one.
 pub trait Clock: Send + Sync {
-    fn now(&self) -> DateTime<Utc>;
+    fn now(&self) -> OffsetDateTime;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]

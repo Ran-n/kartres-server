@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:54.814926
-#+ Revised: 	2026/12/23 15:19:54.814926
+#+ Revised: 	2026/12/24 03:25:06.414823
 # ------------------------------------------------------------------------------
 
 [package]
@@ -16,7 +16,7 @@ publish.workspace = true
 
 [dependencies]
 blake3.workspace = true
-chrono.workspace = true
+time.workspace = true
 data-encoding.workspace = true
 thiserror.workspace = true
 

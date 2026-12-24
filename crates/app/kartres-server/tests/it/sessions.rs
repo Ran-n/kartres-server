@@ -1,15 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.463889
-+ Revised: 	2026/12/23 15:49:20.943579
++ Revised: 	2026/12/24 03:25:06.141290
 */
 
 //! Signing in and out, the list of devices, and when a session ends.
 
 use axum::http::{Method, StatusCode};
-use chrono::TimeDelta;
 use serde_json::json;
 use sqlx::{Connection, PgConnection};
+use time::Duration;
 
 use crate::support::{PASSWORD, Service, code, token_of};
 
@@ -64,7 +64,7 @@ async fn integration_a_missing_or_unknown_bearer_is_refused() {
 async fn integration_a_session_ends_180_days_after_its_last_use() {
     let service = Service::start().await;
     let (token, _) = service.register("ran").await;
-    service.clock.advance(TimeDelta::days(179));
+    service.clock.advance(Duration::days(179));
     assert_eq!(
         service
             .call(Method::GET, "/v1/account")
@@ -76,7 +76,7 @@ async fn integration_a_session_ends_180_days_after_its_last_use() {
     );
     service
         .clock
-        .advance(TimeDelta::days(180) + TimeDelta::seconds(1));
+        .advance(Duration::days(180) + Duration::seconds(1));
     let answer = service
         .call(Method::GET, "/v1/account")
         .token(&token)
@@ -92,29 +92,28 @@ async fn integration_a_session_used_twice_in_a_day_is_written_once() {
     let (token, _) = service.register("ran").await;
     let last_used = || async {
         let mut connection = PgConnection::connect(&service.db.url).await.unwrap();
-        let at: chrono::DateTime<chrono::Utc> =
-            sqlx::query_scalar("SELECT last_used_at FROM sessions")
-                .fetch_one(&mut connection)
-                .await
-                .unwrap();
+        let at: time::OffsetDateTime = sqlx::query_scalar("SELECT last_used_at FROM sessions")
+            .fetch_one(&mut connection)
+            .await
+            .unwrap();
         connection.close().await.unwrap();
         at
     };
     let created = last_used().await;
-    service.clock.advance(TimeDelta::hours(2));
+    service.clock.advance(Duration::hours(2));
     service
         .call(Method::GET, "/v1/account")
         .token(&token)
         .send()
         .await;
-    service.clock.advance(TimeDelta::hours(2));
+    service.clock.advance(Duration::hours(2));
     service
         .call(Method::GET, "/v1/account")
         .token(&token)
         .send()
         .await;
     assert_eq!(last_used().await, created);
-    service.clock.advance(TimeDelta::days(1));
+    service.clock.advance(Duration::days(1));
     service
         .call(Method::GET, "/v1/account")
         .token(&token)
@@ -122,7 +121,7 @@ async fn integration_a_session_used_twice_in_a_day_is_written_once() {
         .await;
     assert_eq!(
         last_used().await,
-        created + TimeDelta::hours(4) + TimeDelta::days(1)
+        created + Duration::hours(4) + Duration::days(1)
     );
 }
 

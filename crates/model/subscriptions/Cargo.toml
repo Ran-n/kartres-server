@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:56.933108
-#+ Revised: 	2026/12/23 15:19:56.933108
+#+ Revised: 	2026/12/24 03:25:06.613477
 # ------------------------------------------------------------------------------
 
 [package]
@@ -16,7 +16,7 @@ publish.workspace = true
 
 [dependencies]
 kartres-server-accounts.workspace = true
-chrono.workspace = true
+time.workspace = true
 data-encoding.workspace = true
 hmac.workspace = true
 serde.workspace = true

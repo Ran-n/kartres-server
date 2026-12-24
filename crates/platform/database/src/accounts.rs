@@ -1,17 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:59.625450
-+ Revised: 	2026/12/23 15:19:59.625450
++ Revised: 	2026/12/24 03:25:06.935551
 */
 
 //! [`AccountStore`] on PostgreSQL.
 
-use chrono::{DateTime, Utc};
 use kartres_server_accounts::{
     Account, AccountId, AccountStore, Credentials, NewAccount, NewSession, Recovery, SecretHash,
     SessionId, SessionInfo, SessionRow, StoreFuture, Username,
 };
 use sqlx::Row;
+use time::OffsetDateTime;
 
 use crate::{Database, execute, store_error};
 
@@ -110,7 +110,7 @@ impl AccountStore for Database {
         })
     }
 
-    fn touch_session(&self, session: SessionId, now: DateTime<Utc>) -> StoreFuture<'_, ()> {
+    fn touch_session(&self, session: SessionId, now: OffsetDateTime) -> StoreFuture<'_, ()> {
         let query = sqlx::query("UPDATE sessions SET last_used_at = $2 WHERE id = $1")
             .bind(session.0)
             .bind(now);
@@ -195,7 +195,7 @@ impl AccountStore for Database {
         Box::pin(async move { execute(self, query).await.map(|_| ()) })
     }
 
-    fn purge_sessions(&self, before: DateTime<Utc>) -> StoreFuture<'_, u64> {
+    fn purge_sessions(&self, before: OffsetDateTime) -> StoreFuture<'_, u64> {
         Box::pin(async move {
             let done = sqlx::query("DELETE FROM sessions WHERE last_used_at < $1")
                 .bind(before)

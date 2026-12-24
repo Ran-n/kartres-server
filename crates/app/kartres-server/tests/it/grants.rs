@@ -1,15 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:49:19.997626
-+ Revised: 	2026/12/23 15:49:19.997626
++ Revised: 	2026/12/24 03:25:06.056562
 */
 
 //! Subscriptions the owner gives, beside those paid through Stripe.
 
-use chrono::TimeDelta;
 use kartres_server::owner;
 use kartres_server_accounts::{Clock, Username};
 use serde_json::{Value, json};
+use time::Duration;
 
 use crate::subscriptions::checkout;
 use crate::support::{Service, code};
@@ -25,9 +25,15 @@ async fn integration_the_owner_grants_and_revokes() {
     let ran = Username::parse("ran").unwrap();
     let shown = || async { service.get("/v1/account", &token).await.body["subscription"].clone() };
     assert_eq!(shown().await, nothing());
-    owner::grant(&service.database, &ran, 30, service.clock.now())
+    let said = owner::grant(&service.database, &ran, 30, service.clock.now())
         .await
         .unwrap();
+    assert_eq!(said, "Granted until 2027-02-14 08:00 UTC.");
+    let export = service.get("/v1/account/export", &token).await.body;
+    assert_eq!(
+        export["subscription"]["granted_until"],
+        json!("2027-02-14T08:00:00Z")
+    );
     let granted = shown().await;
     assert_eq!(
         (&granted["active"], &granted["source"]),
@@ -39,7 +45,7 @@ async fn integration_the_owner_grants_and_revokes() {
     );
     let refused = checkout(&service, &token, "en").await;
     assert_eq!(code(&refused), "already_subscribed");
-    service.clock.advance(TimeDelta::days(30));
+    service.clock.advance(Duration::days(30));
     assert_eq!(shown().await, nothing());
     owner::grant(&service.database, &ran, 1, service.clock.now())
         .await

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.668385
-+ Revised: 	2026/12/23 15:49:21.404730
++ Revised: 	2026/12/24 03:25:06.282267
 */
 
 //! The service as the tests run it, on a scratch database and a clock that stands still.
@@ -11,13 +11,13 @@ use std::sync::{Arc, Mutex};
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
-use chrono::{DateTime, TimeDelta, Utc};
 use kartres_server::{Setup, server};
 use kartres_server_accounts::{AccountId, Clock};
 use kartres_server_api_shared::AppState;
 use kartres_server_database::Database;
 use serde_json::{Value, json};
 use sqlx::{Connection, PgConnection};
+use time::{Duration, OffsetDateTime};
 
 use crate::stripe::{FakeStripe, WEBHOOK_SECRET, event, signature};
 use crate::subscriptions::checkout;
@@ -55,7 +55,7 @@ impl Service {
         let db = ScratchDb::new().await;
         let database = Database::connect(&db.url).unwrap();
         database.migrate().await.unwrap();
-        let start = DateTime::<Utc>::from_timestamp(1_800_000_000, 0).unwrap();
+        let start = OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap();
         let clock = Arc::new(FakeClock(Mutex::new(start)));
         let setup = Setup {
             max_accounts,
@@ -95,7 +95,7 @@ impl Service {
 
     /// The Unix time `days` from now on the service's clock.
     pub fn in_days(&self, days: i64) -> i64 {
-        (self.clock.now() + TimeDelta::days(days)).timestamp()
+        (self.clock.now() + Duration::days(days)).unix_timestamp()
     }
 
     /// Registers the first account and pays: customer `cus_1`, subscription `sub_3`, for 30 days.
@@ -114,7 +114,7 @@ impl Service {
 
     /// A webhook call signed as Stripe signs it.
     pub async fn webhook(&self, body: &str) -> Answer {
-        let now = self.clock.now().timestamp();
+        let now = self.clock.now().unix_timestamp();
         self.signed(body, &signature(WEBHOOK_SECRET, body, now))
             .await
     }

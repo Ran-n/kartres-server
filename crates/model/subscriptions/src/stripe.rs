@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:57.763641
-+ Revised: 	2026/12/23 15:19:57.763641
++ Revised: 	2026/12/24 03:25:06.738583
 */
 
 //! What Stripe says about a customer's subscriptions, and which of them counts.
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 /// A customer at Stripe (`cus_…`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,8 +17,8 @@ pub struct CustomerId(pub String);
 pub struct StripeState {
     pub id: String,
     pub status: String,
-    pub period_end: DateTime<Utc>,
-    pub cancel_at: Option<DateTime<Utc>>,
+    pub period_end: OffsetDateTime,
+    pub cancel_at: Option<OffsetDateTime>,
     pub cancel_at_period_end: bool,
 }
 
@@ -27,7 +27,7 @@ pub struct StripeState {
 pub struct StripeSubscription {
     pub id: String,
     /// The end of the paid period, or an earlier end already set.
-    pub until: DateTime<Utc>,
+    pub until: OffsetDateTime,
     pub renews: bool,
 }
 

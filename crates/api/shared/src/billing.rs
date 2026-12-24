@@ -1,19 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:50.361139
-+ Revised: 	2026/12/23 15:19:50.361139
++ Revised: 	2026/12/24 03:25:05.668294
 */
 
 //! Payments as the routes use them. Everything that reads an account's subscription from Stripe and
 //! then writes it here takes that account's turn first: two such calls at once could otherwise store
 //! an older answer over a newer one, or make a customer for an account being deleted.
 
-use chrono::{DateTime, TimeDelta, Utc};
 use kartres_server_accounts::AccountId;
 use kartres_server_subscriptions::{
     CustomerId, Held, Offer, PaymentError, Payments, WebhookSecret, current,
 };
 use std::sync::Arc;
+use time::{Duration, OffsetDateTime};
 use tokio::sync::{Mutex, MutexGuard};
 
 use crate::{ApiError, AppState, LOG};
@@ -21,9 +21,9 @@ use crate::{ApiError, AppState, LOG};
 /// Accounts share this many turns; two that share one only wait for each other.
 const TURNS: usize = 16;
 /// The price is asked again this long after an answer…
-const OFFER_LASTS: TimeDelta = TimeDelta::hours(1);
+const OFFER_LASTS: Duration = Duration::hours(1);
 /// …or after a failure, so visitors don't queue behind a Stripe that is down.
-const OFFER_RETRY: TimeDelta = TimeDelta::minutes(1);
+const OFFER_RETRY: Duration = Duration::minutes(1);
 
 /// Stripe, for a server that takes subscriptions.
 pub struct Billing {
@@ -36,7 +36,7 @@ pub struct Billing {
 /// The last answer about the price: `None` inside when Stripe never gave one.
 struct SeenOffer {
     answer: Option<Option<Offer>>,
-    ask_again: DateTime<Utc>,
+    ask_again: OffsetDateTime,
 }
 
 impl Billing {
@@ -56,7 +56,7 @@ impl Billing {
     }
 
     /// The price on sale, at most an hour old, or older while Stripe doesn't answer.
-    pub async fn offer(&self, now: DateTime<Utc>) -> Result<Option<Offer>, ApiError> {
+    pub async fn offer(&self, now: OffsetDateTime) -> Result<Option<Offer>, ApiError> {
         let mut seen = self.offer.lock().await;
         if let Some(seen) = seen.as_ref().filter(|seen| now < seen.ask_again) {
             return seen.answer.clone().ok_or_else(ApiError::no_payments);

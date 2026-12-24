@@ -1,16 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.041747
-+ Revised: 	2026/12/23 15:20:01.041747
++ Revised: 	2026/12/24 03:25:07.055664
 */
 
 //! Reading Stripe's answers. Only what is used is read; anything missing is an error for the log.
 
-use chrono::{DateTime, Utc};
 use kartres_server_subscriptions::{Offer, PaymentError, StripeState};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use time::OffsetDateTime;
 
 #[derive(Deserialize)]
 struct List<T> {
@@ -93,8 +93,8 @@ pub fn text(answer: &Value, field: &str) -> Result<String, PaymentError> {
     text.ok_or_else(|| unexpected(format!("no {field}")))
 }
 
-fn time(seconds: i64) -> Result<DateTime<Utc>, PaymentError> {
-    DateTime::from_timestamp(seconds, 0).ok_or_else(|| unexpected("a time out of range"))
+fn time(seconds: i64) -> Result<OffsetDateTime, PaymentError> {
+    OffsetDateTime::from_unix_timestamp(seconds).map_err(|_| unexpected("a time out of range"))
 }
 
 fn read<T: DeserializeOwned>(answer: Value) -> Result<T, PaymentError> {
@@ -134,8 +134,8 @@ mod tests {
             "cancel_at_period_end": false,
             "items": {"data": [{"current_period_end": 1_800_000_000}, {"current_period_end": 1_800_000_100}]}}]});
         let read = &subscriptions(answer).unwrap()[0];
-        assert_eq!(read.period_end.timestamp(), 1_800_000_100);
-        assert_eq!(read.cancel_at.unwrap().timestamp(), 1_800_000_050);
+        assert_eq!(read.period_end.unix_timestamp(), 1_800_000_100);
+        assert_eq!(read.cancel_at.unwrap().unix_timestamp(), 1_800_000_050);
     }
 
     #[test]

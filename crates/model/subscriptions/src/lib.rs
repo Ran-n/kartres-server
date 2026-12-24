@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:57.239526
-+ Revised: 	2026/12/23 15:19:57.239526
++ Revised: 	2026/12/24 03:25:06.656124
 */
 
 //! Who is subscribed and until when. A subscription is paid through Stripe or granted by the server's
@@ -15,7 +15,7 @@ mod store;
 mod stripe;
 mod webhook;
 
-use chrono::{DateTime, TimeDelta, Utc};
+use time::{Duration, OffsetDateTime};
 
 pub use language::Language;
 pub use payments::{Checkout, Offer, PaymentError, PaymentFuture, Payments};
@@ -25,7 +25,7 @@ pub use webhook::{BadEvent, BadSignature, WebhookSecret, customer_of};
 
 /// How long past its end a renewing subscription still counts. The news of a renewal arrives a little
 /// after the period ends, and Stripe repeats news the server missed for up to three days.
-pub const RENEWAL_GRACE: TimeDelta = TimeDelta::days(3);
+pub const RENEWAL_GRACE: Duration = Duration::days(3);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
@@ -46,7 +46,7 @@ impl Source {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Subscription {
     pub active: bool,
-    pub until: Option<DateTime<Utc>>,
+    pub until: Option<OffsetDateTime>,
     /// Whether it goes on after `until` by itself.
     pub renews: bool,
     pub source: Option<Source>,
@@ -54,7 +54,7 @@ pub struct Subscription {
 
 impl Held {
     /// What the account has at `now`. A paid subscription is named before a grant.
-    pub fn subscription(&self, now: DateTime<Utc>) -> Subscription {
+    pub fn subscription(&self, now: OffsetDateTime) -> Subscription {
         if let Some(paid) = self.stripe.as_ref().filter(|paid| paid.holds(now)) {
             return Subscription {
                 active: true,
@@ -76,7 +76,7 @@ impl Held {
 }
 
 impl StripeSubscription {
-    fn holds(&self, now: DateTime<Utc>) -> bool {
+    fn holds(&self, now: OffsetDateTime) -> bool {
         let end = if self.renews {
             self.until + RENEWAL_GRACE
         } else {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:51.189989
-+ Revised: 	2026/12/23 15:19:51.189989
++ Revised: 	2026/12/24 03:25:05.797807
 */
 
 //! What every route reads: the stores, the services and the rate limits.
@@ -9,11 +9,11 @@
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use chrono::TimeDelta;
 use kartres_server_accounts::{AccountId, AccountStore, Clock, Crypto, Limiter, Window};
 use kartres_server_preferences::PreferenceStore;
 use kartres_server_records::RecordStore;
 use kartres_server_subscriptions::SubscriptionStore;
+use time::Duration;
 
 use crate::Billing;
 
@@ -49,17 +49,17 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        let fifteen_minutes = TimeDelta::minutes(15);
+        let fifteen_minutes = Duration::minutes(15);
         Self {
             failures_by_name: limiter(5, fifteen_minutes),
             failures_by_address: limiter(20, fifteen_minutes),
-            signups_by_address: limiter(5, TimeDelta::days(1)),
-            payment_pages_by_account: limiter(20, TimeDelta::hours(1)),
+            signups_by_address: limiter(5, Duration::days(1)),
+            payment_pages_by_account: limiter(20, Duration::hours(1)),
         }
     }
 }
 
-fn limiter<K: Clone + Eq + std::hash::Hash>(limit: usize, span: TimeDelta) -> Mutex<Limiter<K>> {
+fn limiter<K: Clone + Eq + std::hash::Hash>(limit: usize, span: Duration) -> Mutex<Limiter<K>> {
     Mutex::new(Limiter::new(Window { limit, span }, CAPACITY))
 }
 

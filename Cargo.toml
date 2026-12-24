@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:48.561042
-#+ Revised: 	2026/12/23 15:19:48.561042
+#+ Revised: 	2026/12/24 03:25:05.453507
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -44,8 +44,8 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["raw_value"] }
 sha2 = "0.11"
-sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "chrono", "uuid"] }
-chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "time", "uuid"] }
+time = { version = "0.3", default-features = false, features = ["std", "formatting", "macros", "parsing", "serde"] }
 thiserror = "2.0"
 tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "net", "signal", "sync", "time", "macros", "io-util", "process"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }

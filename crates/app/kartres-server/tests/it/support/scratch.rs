@@ -1,16 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:49:21.669787
-+ Revised: 	2026/12/23 15:49:21.669787
++ Revised: 	2026/12/24 03:25:06.333861
 */
 
 //! A database of a test's own, and a clock it moves by hand.
 
 use std::sync::Mutex;
 
-use chrono::{DateTime, TimeDelta, Utc};
 use kartres_server_accounts::Clock;
 use sqlx::{Connection, PgConnection};
+use time::{Duration, OffsetDateTime};
 
 const ADMIN_URL: &str = "KARTRES_SERVER_TEST_DATABASE_URL";
 
@@ -83,16 +83,16 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// A clock the test moves by hand.
-pub struct FakeClock(pub Mutex<DateTime<Utc>>);
+pub struct FakeClock(pub Mutex<OffsetDateTime>);
 
 impl FakeClock {
-    pub fn advance(&self, by: TimeDelta) {
+    pub fn advance(&self, by: Duration) {
         *self.0.lock().unwrap() += by;
     }
 }
 
 impl Clock for FakeClock {
-    fn now(&self) -> DateTime<Utc> {
+    fn now(&self) -> OffsetDateTime {
         *self.0.lock().unwrap()
     }
 }

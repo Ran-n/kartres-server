@@ -1,15 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.748691
-+ Revised: 	2026/12/23 15:49:21.785958
++ Revised: 	2026/12/24 03:25:06.375260
 */
 
 //! Stripe's webhook: forged and repeated calls, events out of order, and Stripe not answering.
 
 use axum::http::StatusCode;
-use chrono::TimeDelta;
 use kartres_server_accounts::Clock;
 use serde_json::{Value, json};
+use time::Duration;
 
 use crate::stripe::{Mood, WEBHOOK_SECRET, event, signature};
 use crate::subscriptions::checkout;
@@ -49,7 +49,7 @@ async fn integration_a_forged_old_or_changed_call_changes_nothing() {
     checkout(&service, &token, "en").await;
     service.stripe().subscribe("cus_1", service.in_days(30));
     let body = event(UPDATED, &about("cus_1"));
-    let now = service.clock.now().timestamp();
+    let now = service.clock.now().unix_timestamp();
     let headers = [
         String::new(),
         signature("another secret", &body, now),
@@ -110,7 +110,7 @@ async fn integration_a_cancelled_subscription_lasts_to_the_end_of_its_period() {
         (&ending["active"], &ending["renews"]),
         (&json!(true), &json!(false))
     );
-    service.clock.advance(TimeDelta::days(30));
+    service.clock.advance(Duration::days(30));
     assert_eq!(shown(&service, &token).await["active"], false);
     service
         .stripe()

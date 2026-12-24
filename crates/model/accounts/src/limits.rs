@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.028438
-+ Revised: 	2026/12/23 15:19:55.028438
++ Revised: 	2026/12/24 03:25:06.454549
 */
 
 //! Rate limits: at most `limit` events per key inside a sliding window, in a map of bounded size.
@@ -9,13 +9,13 @@
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 
-use chrono::{DateTime, TimeDelta, Utc};
+use time::{Duration, OffsetDateTime};
 
 /// How many events a key may have inside how long.
 #[derive(Clone, Copy, Debug)]
 pub struct Window {
     pub limit: usize,
-    pub span: TimeDelta,
+    pub span: Duration,
 }
 
 /// Refused: try again after this many seconds (the `Retry-After` header).
@@ -27,7 +27,7 @@ pub struct RetryAfter(pub u64);
 pub struct Limiter<K> {
     window: Window,
     capacity: usize,
-    events: HashMap<K, VecDeque<DateTime<Utc>>>,
+    events: HashMap<K, VecDeque<OffsetDateTime>>,
     order: VecDeque<K>,
 }
 
@@ -42,7 +42,7 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
     }
 
     /// Whether `key` may have another event now.
-    pub fn check(&mut self, key: &K, now: DateTime<Utc>) -> Result<(), RetryAfter> {
+    pub fn check(&mut self, key: &K, now: OffsetDateTime) -> Result<(), RetryAfter> {
         let span = self.window.span;
         let Some(times) = self.events.get_mut(key) else {
             return Ok(());
@@ -52,7 +52,7 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
         }
         match times.front() {
             Some(first) if times.len() >= self.window.limit => {
-                let wait = (*first + span - now).num_seconds().max(1);
+                let wait = (*first + span - now).whole_seconds().max(1);
                 Err(RetryAfter(wait.unsigned_abs()))
             }
             _ => Ok(()),
@@ -60,7 +60,7 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
     }
 
     /// Counts one event for `key`.
-    pub fn record(&mut self, key: &K, now: DateTime<Utc>) {
+    pub fn record(&mut self, key: &K, now: OffsetDateTime) {
         if !self.events.contains_key(key) {
             self.make_room();
             self.order.push_back(key.clone());
@@ -101,12 +101,12 @@ impl<K: Clone + Eq + Hash> Limiter<K> {
 mod tests {
     use super::*;
 
-    fn at(seconds: i64) -> DateTime<Utc> {
-        DateTime::<Utc>::from_timestamp(1_800_000_000 + seconds, 0).unwrap()
+    fn at(seconds: i64) -> OffsetDateTime {
+        OffsetDateTime::from_unix_timestamp(1_800_000_000 + seconds).unwrap()
     }
 
     fn fifteen_minutes(limit: usize) -> Limiter<&'static str> {
-        let span = TimeDelta::minutes(15);
+        let span = Duration::minutes(15);
         Limiter::new(Window { limit, span }, 10_000)
     }
 
@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn unit_a_day_window_counts_new_accounts() {
-        let span = TimeDelta::days(1);
+        let span = Duration::days(1);
         let mut limiter = Limiter::new(Window { limit: 5, span }, 10_000);
         for hour in 0..5 {
             limiter.record(&"10.0.0.1", at(hour * 3600));
@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn unit_the_map_drops_its_oldest_key_when_full() {
-        let span = TimeDelta::minutes(15);
+        let span = Duration::minutes(15);
         let mut limiter = Limiter::new(Window { limit: 1, span }, 2);
         limiter.record(&"a", at(0));
         limiter.record(&"b", at(1));

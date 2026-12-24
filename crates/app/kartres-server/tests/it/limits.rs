@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.000214
-+ Revised: 	2026/12/23 15:49:20.186379
++ Revised: 	2026/12/24 03:25:06.098159
 */
 
 //! The rate limits, through the routes.
 
 use axum::http::{Method, StatusCode, header};
-use chrono::TimeDelta;
+use time::Duration;
 
 use crate::support::{PASSWORD, Service, code, credentials};
 
@@ -34,7 +34,7 @@ async fn integration_the_sixth_failed_sign_in_for_a_name_waits() {
             .unwrap()
             > 0
     );
-    service.clock.advance(TimeDelta::minutes(15));
+    service.clock.advance(Duration::minutes(15));
     assert_eq!(
         service.sign_in("ran", PASSWORD).await.status,
         StatusCode::CREATED
@@ -79,6 +79,6 @@ async fn integration_an_address_makes_five_accounts_a_day() {
         .send()
         .await;
     assert_eq!(answer.status, StatusCode::TOO_MANY_REQUESTS);
-    service.clock.advance(TimeDelta::days(1));
+    service.clock.advance(Duration::days(1));
     service.register("user5").await;
 }

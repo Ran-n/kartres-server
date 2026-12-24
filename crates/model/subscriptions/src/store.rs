@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:57.622908
-+ Revised: 	2026/12/23 15:19:57.622908
++ Revised: 	2026/12/24 03:25:06.695559
 */
 
 //! Where the accounts' subscriptions are kept. The database crate implements [`SubscriptionStore`].
 
-use chrono::{DateTime, Utc};
 use kartres_server_accounts::{AccountId, StoreFuture};
+use time::OffsetDateTime;
 
 use crate::{CustomerId, StripeSubscription};
 
@@ -19,7 +19,7 @@ pub struct Held {
     /// The subscription that was live when Stripe was last asked.
     pub stripe: Option<StripeSubscription>,
     /// The end of the owner's grant, past ones included.
-    pub granted_until: Option<DateTime<Utc>>,
+    pub granted_until: Option<OffsetDateTime>,
 }
 
 pub trait SubscriptionStore: Send + Sync {
@@ -41,7 +41,7 @@ pub trait SubscriptionStore: Send + Sync {
         subscription: Option<StripeSubscription>,
     ) -> StoreFuture<'_, ()>;
     /// Grants a subscription until `until`, in place of an earlier grant.
-    fn grant(&self, account: AccountId, until: DateTime<Utc>) -> StoreFuture<'_, ()>;
+    fn grant(&self, account: AccountId, until: OffsetDateTime) -> StoreFuture<'_, ()>;
     /// Ends a grant; `false` when there was none.
     fn revoke(&self, account: AccountId) -> StoreFuture<'_, bool>;
 }

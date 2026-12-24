@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:57.995528
-+ Revised: 	2026/12/23 15:19:57.995528
++ Revised: 	2026/12/24 03:25:06.817039
 */
 
 //! Stripe's webhook: checking that a call is Stripe's, and reading which customer it is about. The
@@ -10,12 +10,12 @@
 //! old. Nothing else is taken from an event: events come twice and out of order, so the state is
 //! asked from Stripe instead.
 
-use chrono::{DateTime, Utc};
 use data_encoding::HEXLOWER_PERMISSIVE;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::Sha256;
+use time::OffsetDateTime;
 
 use crate::CustomerId;
 
@@ -48,7 +48,12 @@ impl WebhookSecret {
     }
 
     /// Checks a call's `Stripe-Signature` against its body, byte for byte as it came.
-    pub fn check(&self, header: &str, body: &[u8], now: DateTime<Utc>) -> Result<(), BadSignature> {
+    pub fn check(
+        &self,
+        header: &str,
+        body: &[u8],
+        now: OffsetDateTime,
+    ) -> Result<(), BadSignature> {
         let entries = || header.split(',').filter_map(|entry| entry.split_once('='));
         let sent = entries()
             .find(|(name, _)| name.trim() == "t")
@@ -61,7 +66,7 @@ impl WebhookSecret {
             .filter(|(name, _)| name.trim() == "v1")
             .filter_map(|(_, value)| HEXLOWER_PERMISSIVE.decode(value.trim().as_bytes()).ok())
             .any(|signature| right.clone().verify_slice(&signature).is_ok());
-        let fresh = now.timestamp().abs_diff(seconds) <= TOLERANCE_SECONDS;
+        let fresh = now.unix_timestamp().abs_diff(seconds) <= TOLERANCE_SECONDS;
         if signed && fresh {
             Ok(())
         } else {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.487441
-+ Revised: 	2026/12/23 15:19:55.487441
++ Revised: 	2026/12/24 03:25:06.573533
 */
 
 //! Where accounts and sessions are kept. The database crate implements [`AccountStore`]; the rules
@@ -10,7 +10,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use crate::{DeviceName, SecretHash, Username};
 
@@ -25,7 +25,7 @@ pub struct SessionId(pub i64);
 pub struct Account {
     pub id: AccountId,
     pub username: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
 }
 
 /// What signing in or recovering checks against.
@@ -41,7 +41,7 @@ pub struct Credentials {
 pub struct NewSession<'a> {
     pub token: SecretHash,
     pub device: &'a DeviceName,
-    pub now: DateTime<Utc>,
+    pub now: OffsetDateTime,
 }
 
 /// A new account and its first session.
@@ -58,7 +58,7 @@ pub struct NewAccount<'a> {
 pub struct SessionRow {
     pub id: SessionId,
     pub account: AccountId,
-    pub last_used_at: DateTime<Utc>,
+    pub last_used_at: OffsetDateTime,
 }
 
 /// A session as the list of devices shows it.
@@ -66,8 +66,8 @@ pub struct SessionRow {
 pub struct SessionInfo {
     pub id: SessionId,
     pub device_name: String,
-    pub created_at: DateTime<Utc>,
-    pub last_used_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
+    pub last_used_at: OffsetDateTime,
 }
 
 /// A recovery: new password and code, every session ended, one new session.
@@ -108,7 +108,7 @@ pub trait AccountStore: Send + Sync {
         session: NewSession<'a>,
     ) -> StoreFuture<'a, SessionId>;
     fn session(&self, token: SecretHash) -> StoreFuture<'_, Option<SessionRow>>;
-    fn touch_session(&self, session: SessionId, now: DateTime<Utc>) -> StoreFuture<'_, ()>;
+    fn touch_session(&self, session: SessionId, now: OffsetDateTime) -> StoreFuture<'_, ()>;
     fn delete_session(&self, session: SessionId) -> StoreFuture<'_, ()>;
     fn sessions(&self, account: AccountId) -> StoreFuture<'_, Vec<SessionInfo>>;
     fn delete_other_sessions(&self, account: AccountId, keep: SessionId) -> StoreFuture<'_, ()>;
@@ -118,5 +118,5 @@ pub trait AccountStore: Send + Sync {
     fn change_password(&self, keep: SessionRow, password_hash: String) -> StoreFuture<'_, ()>;
     fn delete_account(&self, account: AccountId) -> StoreFuture<'_, ()>;
     /// Deletes the sessions last used before `before`; returns how many.
-    fn purge_sessions(&self, before: DateTime<Utc>) -> StoreFuture<'_, u64>;
+    fn purge_sessions(&self, before: OffsetDateTime) -> StoreFuture<'_, u64>;
 }

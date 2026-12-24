@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:58.211572
-+ Revised: 	2026/12/23 15:19:58.211572
++ Revised: 	2026/12/24 03:25:06.857231
 */
 
 use super::*;
@@ -14,8 +14,8 @@ fn secret() -> WebhookSecret {
     WebhookSecret::new("a signing secret".into())
 }
 
-fn at(seconds: i64) -> DateTime<Utc> {
-    DateTime::<Utc>::from_timestamp(seconds, 0).unwrap()
+fn at(seconds: i64) -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(seconds).unwrap()
 }
 
 fn signature(secret: &WebhookSecret, timestamp: &str, body: &[u8]) -> String {

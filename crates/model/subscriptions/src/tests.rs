@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:57.862555
-+ Revised: 	2026/12/23 15:19:57.862555
++ Revised: 	2026/12/24 03:25:06.778698
 */
 
 use super::*;
 
-fn at(day: i64) -> DateTime<Utc> {
-    DateTime::<Utc>::from_timestamp(1_800_000_000, 0).unwrap() + TimeDelta::days(day)
+fn at(day: i64) -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap() + Duration::days(day)
 }
 
 fn state(id: &str, status: &str, ends: i64) -> StripeState {

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:58.376806
-#+ Revised: 	2026/12/23 15:19:58.376806
+#+ Revised: 	2026/12/24 03:25:06.895466
 # ------------------------------------------------------------------------------
 
 [package]
@@ -20,7 +20,7 @@ kartres-server-preferences.workspace = true
 kartres-server-records.workspace = true
 kartres-server-subscriptions.workspace = true
 serde_json.workspace = true
-chrono.workspace = true
+time.workspace = true
 sqlx.workspace = true
 tokio.workspace = true
 tracing.workspace = true

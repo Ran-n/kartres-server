@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.485533
-+ Revised: 	2026/12/23 15:49:19.121506
++ Revised: 	2026/12/24 03:25:06.000778
 */
 
 //! Every route's and every error's answer matches its golden file in `contract/`. The app copies
@@ -18,6 +18,8 @@ use std::path::{Path, PathBuf};
 
 use axum::http::{Method, header};
 use serde_json::{Value, json};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 use crate::stripe::{WEBHOOK_SECRET, signature};
 use crate::support::{Answer, Service};
@@ -139,7 +141,7 @@ async fn send(service: &Service, request: &Value, fill: impl Fn(&str) -> String)
     }
     let text = fill(&body.to_string());
     if request["send"] == "signed" {
-        let now = service.clock.now().timestamp();
+        let now = service.clock.now().unix_timestamp();
         call = call.header("stripe-signature", &signature(WEBHOOK_SECRET, &text, now));
     }
     call.text("application/json", text).send().await
@@ -209,7 +211,7 @@ fn shape_matches(pattern: &str, text: &str) -> bool {
     match pattern {
         "<token>" => text.len() == 43,
         "<recovery_code>" => text.len() == 39 && text.split('-').count() == 8,
-        "<timestamp>" => chrono::DateTime::parse_from_rfc3339(text).is_ok(),
+        "<timestamp>" => OffsetDateTime::parse(text, &Rfc3339).is_ok(),
         "<url>" => text.starts_with("https://"),
         _ => panic!("unknown placeholder {pattern}"),
     }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/24 03:21:19.164658
++ Revised: 	2026/12/24 03:25:05.399462
 -->
 
 # Changelog
@@ -24,6 +24,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - Recovery codes are read with a 0, 1 or 8 in place of the O, I or B it was copied from: no code has those digits.
 - The Rust checks run on the PC before each push, and every check runs on GitHub only for pull requests, releases and by hand.
+- Times are handled with the `time` crate in place of `chrono`, which is no longer maintained; answers write them in RFC 3339 as before.
 
 ## [0.1.0] - 2026-12-23
 

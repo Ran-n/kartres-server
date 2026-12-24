@@ -1,16 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:00.195223
-+ Revised: 	2026/12/23 15:20:00.195223
++ Revised: 	2026/12/24 03:25:06.976446
 */
 
 //! [`SubscriptionStore`] on PostgreSQL.
 
-use chrono::{DateTime, Utc};
 use kartres_server_accounts::{AccountId, StoreError, StoreFuture};
 use kartres_server_subscriptions::{CustomerId, Held, StripeSubscription, SubscriptionStore};
 use sqlx::Row;
 use sqlx::postgres::PgRow;
+use time::OffsetDateTime;
 
 use crate::{Database, execute, store_error};
 
@@ -94,7 +94,7 @@ impl SubscriptionStore for Database {
         Box::pin(async move { execute(self, query).await.map(|_| ()) })
     }
 
-    fn grant(&self, account: AccountId, until: DateTime<Utc>) -> StoreFuture<'_, ()> {
+    fn grant(&self, account: AccountId, until: OffsetDateTime) -> StoreFuture<'_, ()> {
         let query = sqlx::query(
             "INSERT INTO grants (account_id, until) VALUES ($1, $2) \
              ON CONFLICT (account_id) DO UPDATE SET until = excluded.until",

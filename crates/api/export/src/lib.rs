@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:49.500707
-+ Revised: 	2026/12/23 15:19:49.500707
++ Revised: 	2026/12/24 03:25:05.586360
 */
 
 //! `GET /v1/account/export`: everything held about the account, as one JSON download. The log is
@@ -17,7 +17,7 @@ use axum::routing::get;
 use futures_util::stream;
 use kartres_server_accounts::{AccountId, SessionRow};
 use kartres_server_api_shared::{
-    AccountBody, ApiError, AppState, Authenticated, LOG, RecordBody, SessionBody,
+    AccountBody, ApiError, AppState, Authenticated, LOG, RecordBody, SessionBody, Timestamp,
 };
 use kartres_server_preferences::Document;
 use kartres_server_records::MOST_RECORDS;
@@ -85,9 +85,9 @@ async fn head(state: &AppState, session: SessionRow) -> Result<Head, ApiError> {
         subscription: json!({
             "stripe_customer": held.customer.map(|customer| customer.0),
             "stripe_subscription": held.stripe.map(|paid| json!({
-                "id": paid.id, "until": paid.until, "renews": paid.renews,
+                "id": paid.id, "until": Timestamp::from(paid.until), "renews": paid.renews,
             })),
-            "granted_until": held.granted_until,
+            "granted_until": held.granted_until.map(Timestamp::from),
         }),
     })
 }
