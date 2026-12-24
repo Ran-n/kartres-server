@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.482230
-+ Revised: 	2026/12/23 23:13:17.532499
++ Revised: 	2026/12/24 03:21:19.203971
 -->
 
 Thank you for your interest in contributing.
@@ -53,7 +53,7 @@ Open an issue and include:
 1. Fork the repository
 2. Branch from `main`
 3. Make your change
-4. Run `bash packaging/ci.sh` (the checks CI runs: the format check, the lint and the [tests](#tests))
+4. Run `bash packaging/ci.sh` (the checks CI runs: the format check, the lint, the [tests](#tests) and `cargo audit`)
 5. Commit following the style below
 6. Open a pull request against `main` and describe *why* the change is needed
 
@@ -88,7 +88,7 @@ server whose user may create databases, such as a throw-away one:
 initdb -D /tmp/kartres-pg -U postgres -A trust
 pg_ctl -D /tmp/kartres-pg -o "-p 55432 -c listen_addresses=localhost" -l /tmp/kartres-pg.log start
 export KARTRES_SERVER_TEST_DATABASE_URL=postgres://postgres@localhost:55432/postgres
-bash packaging/ci.sh            # format, lint, tests
+bash packaging/ci.sh            # format, lint, tests, cargo audit
 bash packaging/ci.sh coverage   # the tests again, with the line gate; needs cargo-llvm-cov
 pg_ctl -D /tmp/kartres-pg stop
 ```

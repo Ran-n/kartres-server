@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/24 01:12:53.220333
++ Revised: 	2026/12/24 03:21:19.164658
 -->
 
 # Changelog
@@ -18,6 +18,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Measured memory in the deployment guide, and why systemd's memory limits do nothing on a Raspberry Pi until its memory controller is turned on.
 - The certificate permission (CAA) records an API's name needs when its parent is an alias of another host, in the deployment guide.
 - What to expect in the deployment guide when Cloudflare's only free rate-limiting rule is taken.
+- The checks fail on a dependency with a known vulnerability (`cargo audit`).
 
 ### Changed
 

@@ -2,14 +2,14 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:20:02.278447
-#+ Revised: 	2026/12/23 15:20:02.278447
+#+ Revised: 	2026/12/24 03:21:19.242464
 # ------------------------------------------------------------------------------
 
 
 # Every check CI runs, runnable on this PC: `bash packaging/ci.sh` runs the Rust checks; name one part to run
 # only it: rust, coverage, scripts, build.
 #
-#   rust      format, lint and tests; needs KARTRES_SERVER_TEST_DATABASE_URL (CONTRIBUTING.md)
+#   rust      format, lint, tests and cargo audit; needs KARTRES_SERVER_TEST_DATABASE_URL (CONTRIBUTING.md)
 #   coverage  the same tests under cargo-llvm-cov with the line gate; needs that variable too
 #   scripts   the deployment scripts and units; Linux only, with shellcheck, minisign, b3sum and systemd
 #   build     a static binary for this Linux machine's architecture, with musl-gcc, into dist/
@@ -20,6 +20,7 @@ rust() {
   cargo fmt --all -- --check
   cargo clippy --locked --workspace --all-targets -- -D warnings
   cargo test --locked --workspace
+  cargo audit  # known vulnerabilities in Cargo.lock; cargo install cargo-audit --version 0.22.2 --locked
 }
 
 coverage() {
