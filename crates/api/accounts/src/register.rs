@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:49.169882
-+ Revised: 	2026/12/24 12:40:12.055001
++ Revised: 	2026/12/24 14:00:49.167840
 */
 
 //! `POST /v1/accounts`: a new account and its first session.
@@ -9,9 +9,10 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use kartres_server_accounts::{DeviceName, NewAccount, NewSession, Password, StoreError, Username};
-use kartres_server_api_shared::{AccountBody, ApiError, AppState, ClientAddress, Json, LOG, lock};
+use kartres_server_api_shared::{AccountBody, ApiError, AppState, ClientAddress, Json, LOG};
 use kartres_server_subscriptions::Subscription;
 
+use crate::attempts::Registration;
 use crate::bodies::{Credentials, Signed};
 
 pub async fn register(
@@ -20,31 +21,10 @@ pub async fn register(
     Json(body): Json<Credentials>,
 ) -> Result<(StatusCode, axum::Json<Signed>), ApiError> {
     tracing::debug!(target: LOG, "registration attempt");
-    let now = state.clock.now();
-    lock(&state.limits.signups_by_address)
-        .check(&address.0, now)
-        .map_err(ApiError::too_many)?;
-    lock(&state.limits.refused_signups_by_address)
-        .check(&address.0, now)
-        .map_err(ApiError::too_many)?;
+    let registration = Registration::start(&state, address)?;
     let answer = create(&state, body).await;
-    match &answer {
-        Ok(_) => lock(&state.limits.signups_by_address).record(&address.0, now),
-        Err(error) if is_callers(error) => {
-            lock(&state.limits.refused_signups_by_address).record(&address.0, now);
-        }
-        Err(_) => {}
-    }
-    Ok((StatusCode::CREATED, axum::Json(answer?)))
-}
-
-/// Whether what was sent is why: a name or password against the rules, or a taken name. A closed
-/// registration or a fault here isn't counted against anyone.
-fn is_callers(error: &ApiError) -> bool {
-    matches!(
-        error.status,
-        StatusCode::UNPROCESSABLE_ENTITY | StatusCode::CONFLICT
-    )
+    let signed = registration.end(answer)?;
+    Ok((StatusCode::CREATED, axum::Json(signed)))
 }
 
 async fn create(state: &AppState, body: Credentials) -> Result<Signed, ApiError> {

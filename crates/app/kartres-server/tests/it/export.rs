@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.776181
-+ Revised: 	2026/12/24 12:40:15.224391
++ Revised: 	2026/12/24 14:00:49.957343
 */
 
 //! The download of everything held about an account.
@@ -120,7 +120,8 @@ impl RecordStore for Vanishing {
     fn records(&self, account: AccountId, after: i64, limit: i64) -> StoreFuture<'_, Page> {
         Box::pin(async move {
             if after > 0 {
-                self.0.delete_account(account).await?;
+                let hash = self.0.password_hash(account).await?;
+                self.0.delete_account(account, &hash).await?;
             }
             self.0.records(account, after, limit).await
         })

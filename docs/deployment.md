@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.633408
-+ Revised: 	2026/12/24 12:40:19.554416
++ Revised: 	2026/12/24 14:00:50.898929
 -->
 
 # Deploying the server
@@ -44,8 +44,9 @@ chmod 0640 /etc/kartres-server/env && chgrp kartres_server /etc/kartres-server/e
 
 The service and its backups connect over the local socket with peer authentication, as the `kartres_server` system user,
 so no password is stored. Pick a free loopback port (`ss -ltnp`) if 8092 is taken, and check the same port when
-deploying: `KARTRES_DEPLOY_HEALTH='curl -fsS -o /dev/null http://127.0.0.1:<port>/healthz'`. Keep it a loopback address:
-the client's address is taken from `CF-Connecting-IP` only when the tunnel calls from the same computer.
+deploying: `KARTRES_DEPLOY_HEALTH='curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:<port>/healthz'`. Keep it a
+loopback address: the client's address is taken from `CF-Connecting-IP` only when the tunnel calls from the same
+computer.
 
 ## Deploying a release
 
@@ -57,13 +58,14 @@ packaging/linux/deploy.sh --host <ssh host> --binary kartres-server-<version>-li
 
 On the server it checks the BLAKE3 sum and the signature, installs the binary as
 `/opt/kartres-server/releases/<version>/kartres-server`, installs the units and `backup.sh`, points
-`/opt/kartres-server/current` at the new release, restarts the service and waits up to 30 s for `/healthz`. If that
-doesn't answer, it puts back the previous release with its own units and `backup.sh`, which each release keeps beside its
-binary, and restarts it. (A release deployed before that was so has none there; the newer ones then stay.) The previous
-release is kept, also when the running one is deployed again; older ones are deleted.
+`/opt/kartres-server/current` at the new release, restarts the service and waits up to 30 s for `/healthz`. If the
+service can't be started or that doesn't answer, it puts back the previous release with its own units and `backup.sh`,
+which each release keeps beside its binary, and restarts it. (A release deployed before that was so has none there; the
+newer ones then stay.) The previous release is kept, also when the running one is deployed again; older ones are
+deleted.
 
-`KARTRES_DEPLOY_HEALTH` (the health check, a shell command) and `KARTRES_DEPLOY_WAIT` (the seconds to wait for it) can be
-set on your computer; `deploy.sh` hands them to the server.
+`KARTRES_DEPLOY_HEALTH` (the health check, a shell command) and `KARTRES_DEPLOY_WAIT` (the seconds until it must have
+succeeded) can be set on your computer; `deploy.sh` hands them to the server. One run of the check gets 10 s at most.
 
 Then enable the units the first time:
 
@@ -79,6 +81,8 @@ backward compatible by one release**: the release before it has to work on the t
 
 - Add tables, and columns that are nullable or have a default.
 - Remove or rename in two releases: the first stops using the old name, the next drops it.
+- Release 0.1.0 doesn't ignore newer migrations yet, so the release right after it must carry none: going back to 0.1.0
+  would fail.
 - Never change a migration that was released: its checksum is stored, and the service then refuses to start.
 
 ## Stripe
@@ -135,6 +139,20 @@ OS leaves it off, and `systemctl show kartres-server -p MemoryCurrent` then says
 sudo -u postgres createdb kartres_server_restore
 sudo -u postgres pg_restore --dbname kartres_server_restore /var/backups/kartres-server/kartres-server-<stamp>.dump
 ```
+
+An account deleted since is still in the dumps made before, for up to 14 nights: say so to anyone who asks, and after
+restoring over the real database delete again whoever left since the dump, before the service starts. The log names them
+by number; the restored database takes them out like this:
+
+```sh
+systemctl stop kartres-server     # before restoring
+journalctl -u kartres-server --since "<the dump's time>" -o cat | grep '"account deleted"'
+sudo -u postgres psql kartres_server -c 'DELETE FROM accounts WHERE id IN (<the numbers>)'
+systemctl start kartres-server
+```
+
+Do it before the service starts, because new accounts may get the same numbers again. If the journal no longer reaches
+back to the dump, those accounts can't be told apart: use a newer dump.
 
 After restoring over the real one, devices that synced since the dump hold cursors past the log's end and miss what is
 sent next, so they must read their account's log again from 0.

@@ -1,16 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:50.361139
-+ Revised: 	2026/12/24 12:40:13.431942
++ Revised: 	2026/12/24 14:00:49.457119
 */
 
 //! Payments as the routes use them. Everything that reads an account's subscription from Stripe and
 //! then writes it here takes that account's turn first: two such calls at once could otherwise store
 //! an older answer over a newer one, or make a customer for an account being deleted.
 
-use kartres_server_accounts::{AccountId, CryptoError};
+use kartres_server_accounts::{AccountId, StoreError};
 use kartres_server_subscriptions::{
-    CustomerId, Held, Offer, PaymentError, Payments, WebhookSecret, current,
+    CustomerId, Offer, PaymentError, Payments, WebhookSecret, current,
 };
 use std::sync::Arc;
 use time::{Duration, OffsetDateTime};
@@ -64,7 +64,7 @@ impl Billing {
     pub fn room_for_large_event(&self) -> Result<SemaphorePermit<'_>, ApiError> {
         self.large_events
             .try_acquire()
-            .map_err(|_| CryptoError::Busy.into())
+            .map_err(|_| ApiError::busy())
     }
 
     /// The price on sale, at most an hour old, or older while Stripe doesn't answer.
@@ -115,20 +115,34 @@ pub async fn refresh(
     Ok(())
 }
 
-/// Deletes an account, ending what it pays for first. When Stripe can't be asked, nothing is deleted.
-pub async fn delete_account(state: &AppState, account: AccountId) -> Result<(), ApiError> {
-    let Some(billing) = &state.billing else {
-        let held: Held = state.subscriptions.held(account).await?;
-        if held.stripe.is_some() {
-            tracing::error!(target: LOG, account = account.0, "a paid subscription can't be cancelled without the Stripe settings");
-            return Err(ApiError::no_payments());
-        }
-        return Ok(state.accounts.delete_account(account).await?);
+/// Deletes an account, ending what it pays for first, while `verified` is still its password's hash:
+/// one replaced since it was checked answers as a wrong one, before Stripe is told anything. When
+/// Stripe can't be asked, nothing is deleted.
+pub async fn delete_account(
+    state: &AppState,
+    account: AccountId,
+    verified: &str,
+) -> Result<(), ApiError> {
+    let _turn = match &state.billing {
+        Some(billing) => Some(billing.turn(account).await),
+        None => None,
     };
-    let _turn = billing.turn(account).await;
+    match state.accounts.password_hash(account).await {
+        Ok(hash) if hash == verified => {}
+        Ok(_) | Err(StoreError::NotFound) => return Err(ApiError::wrong_credentials()),
+        Err(error) => return Err(error.into()),
+    }
     if let Some(customer) = state.subscriptions.held(account).await?.customer {
+        let Some(billing) = &state.billing else {
+            tracing::error!(target: LOG, account = account.0, "a Stripe customer can't be deleted without the Stripe settings");
+            return Err(ApiError::no_payments());
+        };
         billing.payments.close(&customer).await?;
         tracing::info!(target: LOG, account = account.0, "Stripe customer closed");
     }
-    Ok(state.accounts.delete_account(account).await?)
+    if state.accounts.delete_account(account, verified).await? {
+        Ok(())
+    } else {
+        Err(ApiError::wrong_credentials())
+    }
 }

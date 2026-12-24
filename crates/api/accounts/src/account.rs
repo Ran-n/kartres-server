@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.882090
-+ Revised: 	2026/12/24 12:40:11.513988
++ Revised: 	2026/12/24 14:00:49.086847
 */
 
 //! `/v1/account`: show it, change its password, delete it.
@@ -13,8 +13,8 @@ use kartres_server_api_shared::{
     AccountBody, ApiError, AppState, Authenticated, ClientAddress, Json, LOG, delete_account,
 };
 
+use crate::attempts::Attempt;
 use crate::bodies::{PasswordChange, PasswordOnly};
-use crate::failures;
 
 pub async fn show(
     State(state): State<AppState>,
@@ -32,19 +32,35 @@ pub async fn change_password(
     address: ClientAddress,
     Json(body): Json<PasswordChange>,
 ) -> Result<StatusCode, ApiError> {
-    let (username, verified) = confirm(&state, session, address, body.current_password).await?;
-    let password = Password::new(&body.new_password, &username)?;
+    let username = username(&state, session).await?;
+    let attempt = Attempt::start(&state, Some(&username), address)?;
+    attempt.end(
+        change(&state, session, &username, body).await,
+        "password change",
+    )?;
+    tracing::info!(target: LOG, account = session.account.0, "password changed");
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn change(
+    state: &AppState,
+    session: SessionRow,
+    username: &Username,
+    body: PasswordChange,
+) -> Result<(), ApiError> {
+    let verified = confirm(state, session, body.current_password).await?;
+    let password = Password::new(&body.new_password, username)?;
     let hash = state.crypto.hash_password(password).await?;
     // A recovery or another change may have come first, or this device been signed out.
     let changed = state
         .accounts
         .change_password(session, &verified, hash)
         .await?;
-    if !changed {
-        return Err(refuse(&state, &username, address));
+    if changed {
+        Ok(())
+    } else {
+        Err(ApiError::wrong_credentials())
     }
-    tracing::info!(target: LOG, account = session.account.0, "password changed");
-    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `DELETE /v1/account`: the account and every row of it, once its paid subscription is cancelled.
@@ -54,32 +70,36 @@ pub async fn delete(
     address: ClientAddress,
     Json(body): Json<PasswordOnly>,
 ) -> Result<StatusCode, ApiError> {
-    confirm(&state, session, address, body.password).await?;
-    delete_account(&state, session.account).await?;
+    let username = username(&state, session).await?;
+    let attempt = Attempt::start(&state, Some(&username), address)?;
+    let deleted = async {
+        let verified = confirm(&state, session, body.password).await?;
+        delete_account(&state, session.account, &verified).await
+    };
+    attempt.end(deleted.await, "account deletion")?;
     tracing::info!(target: LOG, account = session.account.0, "account deleted");
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Checks the account's password again, counting a wrong one as a failed sign-in. Returns the name
-/// and the hash the password fits.
+async fn username(state: &AppState, session: SessionRow) -> Result<Username, ApiError> {
+    let account = state.accounts.account(session.account).await?;
+    Username::parse(&account.username).map_err(ApiError::internal)
+}
+
+/// Checks the account's password again. Returns the hash it fits.
 async fn confirm(
     state: &AppState,
     session: SessionRow,
-    address: ClientAddress,
     password: String,
-) -> Result<(Username, String), ApiError> {
-    let account = state.accounts.account(session.account).await?;
-    let username = Username::parse(&account.username).map_err(ApiError::internal)?;
-    failures::check(state, Some(&username), address)?;
+) -> Result<String, ApiError> {
     let hash = state.accounts.password_hash(session.account).await?;
-    let matches = state.crypto.verify_password(password, Some(hash.clone()));
-    if matches.await? {
-        Ok((username, hash))
+    let matches = state
+        .crypto
+        .verify_password(password, Some(hash.clone()))
+        .await?;
+    if matches {
+        Ok(hash)
     } else {
-        Err(refuse(state, &username, address))
+        Err(ApiError::wrong_credentials())
     }
-}
-
-fn refuse(state: &AppState, username: &Username, address: ClientAddress) -> ApiError {
-    failures::record(state, Some(username), address, "password check")
 }

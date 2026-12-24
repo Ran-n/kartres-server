@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:51.189989
-+ Revised: 	2026/12/24 12:40:14.299013
++ Revised: 	2026/12/24 14:00:49.637098
 */
 
 //! What every route reads: the stores, the services and the rate limits.
@@ -15,7 +15,7 @@ use kartres_server_records::RecordStore;
 use kartres_server_subscriptions::SubscriptionStore;
 use time::Duration;
 
-use crate::Billing;
+use crate::{Billing, Rooms};
 
 /// The limiter maps hold at most this many keys each.
 const CAPACITY: usize = 10_000;
@@ -31,13 +31,15 @@ pub struct AppState {
     pub crypto: Arc<dyn Crypto>,
     pub clock: Arc<dyn Clock>,
     pub limits: Arc<Limits>,
+    pub rooms: Arc<Rooms>,
     /// Past this many accounts, registration is closed.
     pub max_accounts: i64,
 }
 
 /// The rate limits, kept in memory.
 pub struct Limits {
-    /// Failed sign-ins and recoveries per username: 5 in 15 minutes.
+    /// Failed sign-ins and recoveries per username: 5 in 15 minutes. In every one of these an attempt
+    /// counts from its start, before its outcome is known.
     pub failures_by_name: Mutex<Limiter<Username>>,
     /// The same per client address: 20 in 15 minutes.
     pub failures_by_address: Mutex<Limiter<IpAddr>>,

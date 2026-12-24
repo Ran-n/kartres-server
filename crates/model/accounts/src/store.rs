@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:55.487441
-+ Revised: 	2026/12/24 12:40:18.363298
++ Revised: 	2026/12/24 14:00:50.682995
 */
 
 //! Where accounts and sessions are kept. The database crate implements [`AccountStore`]; the rules
@@ -125,7 +125,9 @@ pub trait AccountStore: Send + Sync {
         verified: &'a str,
         password_hash: String,
     ) -> StoreFuture<'a, bool>;
-    fn delete_account(&self, account: AccountId) -> StoreFuture<'_, ()>;
+    /// Deletes the account and every row of it; `false` when `verified` is no longer its hash.
+    fn delete_account<'a>(&'a self, account: AccountId, verified: &'a str)
+    -> StoreFuture<'a, bool>;
     /// Deletes the sessions last used before `before`; returns how many.
     fn purge_sessions(&self, before: OffsetDateTime) -> StoreFuture<'_, u64>;
 }

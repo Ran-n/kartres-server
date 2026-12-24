@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:59.625450
-+ Revised: 	2026/12/24 12:40:18.999462
++ Revised: 	2026/12/24 14:00:50.747250
 */
 
 //! [`AccountStore`] on PostgreSQL.
@@ -220,9 +220,15 @@ impl AccountStore for Database {
         })
     }
 
-    fn delete_account(&self, account: AccountId) -> StoreFuture<'_, ()> {
-        let query = sqlx::query("DELETE FROM accounts WHERE id = $1").bind(account.0);
-        Box::pin(async move { execute(self, query).await.map(|_| ()) })
+    fn delete_account<'a>(
+        &'a self,
+        account: AccountId,
+        verified: &'a str,
+    ) -> StoreFuture<'a, bool> {
+        let query = sqlx::query("DELETE FROM accounts WHERE id = $1 AND password_hash = $2")
+            .bind(account.0)
+            .bind(verified);
+        Box::pin(async move { execute(self, query).await.map(|deleted| deleted > 0) })
     }
 
     fn purge_sessions(&self, before: OffsetDateTime) -> StoreFuture<'_, u64> {

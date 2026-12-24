@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.862293
-+ Revised: 	2026/12/24 12:40:19.650394
++ Revised: 	2026/12/24 14:00:50.953711
 -->
 
 # Design decisions
@@ -21,6 +21,7 @@
 | [009](#adr-009-any-origin-may-call) | Any origin may call | Accepted |
 | [010](#adr-010-deployment-without-installer-or-updater) | Static binaries and a deploy script | Accepted |
 | [011](#adr-011-an-older-release-runs-on-newer-tables) | An older release runs on newer tables | Accepted |
+| [012](#adr-012-room-for-large-bodies) | Room for large bodies | Accepted |
 
 ## ADR-001: Rust and axum
 
@@ -61,6 +62,9 @@ recovery codes (160 bits) are random, so they are stored as BLAKE3 hashes: a slo
 forgets them all. By name, only what can be a username is counted, so nothing unchecked is kept. By address, IPv6 counts
 as its /64, because one subscriber holds all of it. `CF-Connecting-IP` is believed only from this computer, where the
 tunnel runs. A registration refused for what was sent counts too, and a taken name is refused before the slow hash.
+An attempt counts from its start, in the same step as the check, so that neither a burst nor a caller who hangs up gets
+more tries; a success, a busy server or a fault takes it back. One that only finds the limit full of attempts still under
+way answers `busy` and not `too_many_attempts`, whose wait would be wrong if they succeed.
 
 ## ADR-005: Preferences are one opaque document
 
@@ -90,10 +94,11 @@ page, so the export asks whether the account is still there before it closes the
 
 **Stripe is asked.** Events come twice and out of order, so an event is only a reason to ask Stripe for the customer's
 subscriptions and keep what is true now. All of them are read, so late news about an ended one never hides its
-successor. Reading and storing happen in the account's turn (a lock in memory: there is one server process), so an
-older answer can't be stored over a newer one. The signature is checked by hand as Stripe documents it.
+successor. Reading and storing happen in the account's turn (a lock in memory: there is one server process), so an older
+answer can't be stored over a newer one. The signature is checked by hand as Stripe documents it.
 **Anyone can call the webhook**, so a call without a signature is refused unread, an event is at most 256 KiB (Stripe's
-are a few), and only 4 over 16 KiB are held at once. One more is refused, not kept waiting: Stripe sends its own again.
+are a few), and only 4 over 16 KiB are held at once, for 10 seconds at most. One more is refused, not kept waiting:
+Stripe sends its own again.
 **What is kept.** The customer, and the live subscription's id, end and whether it renews. Whether it is active now
 depends on the time, so it is computed on reading. `active`, `trialing` and `past_due` count as live: Stripe retries a
 failed card and ends the subscription itself when it gives up. A renewing one counts for 3 more days after its period,
@@ -105,7 +110,11 @@ checkout while either is. If both exist all the same (a page paid just after a g
 grant counts again after it. An expired grant shows as no subscription.
 **Deleting an account** cancels at Stripe first and deletes the customer there, which also ends any open payment page.
 Only then are the rows deleted. If Stripe fails nothing is deleted here, and what Stripe no longer has counts as done,
-so a deletion that stopped half way can be repeated.
+so a deletion that stopped half way can be repeated. The password's hash is compared once more in the account's turn,
+before Stripe is told, and again by the statement that deletes: a password replaced meanwhile deletes nothing here. One
+replaced while Stripe is answering keeps the account, but its subscription has already ended. A server without the Stripe
+settings refuses to delete an account with a customer there, paying or not, rather than leave them
+behind.
 **BCNF.** An account has one customer and at most one live subscription, and each belongs to one account, so every
 determinant is a key.
 **Not covered.** News lost for longer than Stripe repeats it (3 days) is only noticed at the next event or checkout.
@@ -140,3 +149,19 @@ by default to start on a database with migrations the binary doesn't know, so go
 **Decision.** Migrations the binary doesn't know are ignored, and every migration stays backward compatible by one release
 ([how](deployment.md#migrations)). There are no down migrations: undoing one could lose what was written since.
 **Consequences.** Removing or renaming a column takes two releases. Going back more than one release isn't covered.
+Release 0.1.0 came before this decision and still refuses newer migrations, so the release right after it carries none.
+
+## ADR-012: Room for large bodies
+
+**Context.** The service may use 96 MiB, and a request of records or a page of them is up to 2 MiB, several times that
+while it is read, checked and stored. Many callers at once, or a few that stop halfway, could use it all up.
+**Decision.** Large bodies take one of a few places: 2 uploads over 32 KiB, from reading the body to the answer, and 4
+pages over 32 KiB, until they are sent. Pages are read from the database two at a time; one that finds no place for
+sending is dropped, waits, and is read again, so readers who stop never hold up small pages. Who finds no place waits 5
+seconds and then gets 503 `busy`, which the app takes as "later". An export has
+already begun its answer: it waits up to 3 minutes and is then cut off. Bodies have a deadline of 30 seconds and one more for
+every 16 KiB, so a slow phone passes and nobody keeps a place for ever. A task of its own sends each large page in small
+copies, so that its memory comes back at the deadline even while the connection hangs.
+**Consequences.** At worst about 60 MiB: some 12 for two uploads, 12 for two pages being read, 8 for four being sent, and
+the 23 the service peaked at before. A sent batch is read without building what it can't hold: a list where a time
+belongs, or records past the 500. A connection that hangs keeps up to 128 KiB until it closes.

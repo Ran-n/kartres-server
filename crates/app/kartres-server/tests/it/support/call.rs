@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:49:21.547940
-+ Revised: 	2026/12/24 12:40:17.627701
++ Revised: 	2026/12/24 14:00:50.417288
 */
 
 //! A request to the router without a socket, and its answer.
@@ -9,9 +9,10 @@
 use std::net::SocketAddr;
 
 use axum::Router;
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::extract::ConnectInfo;
 use axum::http::{HeaderMap, StatusCode};
+use futures_util::stream;
 use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
@@ -78,7 +79,8 @@ impl Call<'_> {
         self.response().await.into_body().collect().await.is_err()
     }
 
-    async fn response(self) -> axum::response::Response {
+    /// The answer with its body still to be read.
+    pub async fn response(self) -> axum::response::Response {
         let request = self
             .request
             .header("cf-connecting-ip", self.address)
@@ -114,6 +116,11 @@ pub async fn answer(response: axum::response::Response) -> Answer {
         body,
         bytes,
     }
+}
+
+/// A body of no stated size that never comes.
+pub fn stalled() -> Body {
+    Body::from_stream(stream::pending::<Result<Bytes, std::io::Error>>())
 }
 
 /// The error code of an error answer.

@@ -1,15 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.000214
-+ Revised: 	2026/12/24 12:40:16.026707
++ Revised: 	2026/12/24 14:00:50.057198
 */
 
 //! The rate limits, through the routes.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::http::{Method, StatusCode, header};
-use kartres_server_accounts::CryptoError;
+use futures_util::future::join_all;
+use kartres_server_accounts::{Crypto, CryptoError, CryptoFuture, Password, RecoveryCode, Token};
 use time::Duration;
 
 use crate::contract::given::Stuck;
@@ -157,4 +159,89 @@ async fn integration_a_taken_name_is_refused_before_the_password_is_hashed() {
     assert_eq!(code(&taken), "username_taken");
     let free = post(&service, "/v1/accounts", "another", "203.0.113.1").await;
     assert_eq!(code(&free), "busy");
+}
+
+/// Hashing that never ends, and counts how often it was asked for.
+#[derive(Default)]
+struct Endless(AtomicUsize);
+
+impl Endless {
+    fn never<'a, T: Send + 'a>(&'a self) -> CryptoFuture<'a, T> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Box::pin(std::future::pending())
+    }
+}
+
+impl Crypto for Endless {
+    fn hash_password(&self, _: Password) -> CryptoFuture<'_, String> {
+        self.never()
+    }
+
+    fn verify_password(&self, _: String, _: Option<String>) -> CryptoFuture<'_, bool> {
+        self.never()
+    }
+
+    fn new_token(&self) -> Result<Token, CryptoError> {
+        Ok(Token::from_bytes([9; 32]))
+    }
+
+    fn new_recovery_code(&self) -> Result<RecoveryCode, CryptoError> {
+        Ok(RecoveryCode::from_bytes([9; 20]))
+    }
+}
+
+/// `count` calls of `path` for `username` at once, all given up after a moment. Returns how many
+/// answered before that, and with what.
+async fn abandoned(service: &Service, path: &str, count: usize) -> Vec<StatusCode> {
+    let each = |_| async {
+        let call = post(service, path, "newcomer", "203.0.113.1");
+        let given_up = std::time::Duration::from_secs(2);
+        let answer = tokio::time::timeout(given_up, call).await;
+        answer.ok().map(|answer| answer.status)
+    };
+    let answers = join_all((0..count).map(each)).await;
+    answers.into_iter().flatten().collect()
+}
+
+#[tokio::test]
+async fn integration_attempts_given_up_are_counted_and_a_burst_starts_no_more_than_the_limit() {
+    let mut service = Service::start().await;
+    for path in ["/v1/sessions", "/v1/accounts"] {
+        let crypto = Arc::new(Endless::default());
+        service.restart(|state| state.crypto = crypto.clone());
+        let answers = abandoned(&service, path, 9).await;
+        assert_eq!(crypto.0.load(Ordering::SeqCst), 5, "{path}");
+        assert_eq!(answers, [StatusCode::SERVICE_UNAVAILABLE; 4], "{path}");
+        let after = abandoned(&service, path, 1).await;
+        assert_eq!(after, [StatusCode::TOO_MANY_REQUESTS], "{path}");
+    }
+}
+
+#[tokio::test]
+async fn integration_five_right_sign_ins_at_once_all_work_and_leave_nothing_counted() {
+    let mut service = Service::start().await;
+    service.register("someone").await;
+    let mut limits = None;
+    service.restart(|state| limits = Some(state.limits.clone()));
+    for _ in 0..2 {
+        let calls = (0..5).map(|_| service.sign_in("someone", PASSWORD));
+        for answer in join_all(calls).await {
+            assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
+        }
+    }
+    let limits = limits.unwrap();
+    assert!(limits.failures_by_name.lock().unwrap().is_empty());
+    assert!(limits.failures_by_address.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn integration_a_busy_server_counts_against_nobody() {
+    let mut service = Service::start().await;
+    service.restart(|state| state.crypto = Arc::new(Stuck(CryptoError::Busy)));
+    for path in ["/v1/sessions", "/v1/accounts"] {
+        for _ in 0..7 {
+            let answer = post(&service, path, "newcomer", "203.0.113.1").await;
+            assert_eq!(code(&answer), "busy", "{path}");
+        }
+    }
 }

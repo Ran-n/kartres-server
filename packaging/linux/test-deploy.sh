@@ -2,11 +2,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:20:03.194527
-#+ Revised: 	2026/12/24 12:40:19.974696
+#+ Revised: 	2026/12/24 14:00:51.062251
 # ------------------------------------------------------------------------------
 
 # Tests deploy.sh in a scratch folder: an install, an upgrade, the same release again, a rollback on a
-# failing health check, a refused signature and checksum, and --host with stand-ins for ssh, scp and
+# failing or hanging health check and on a systemctl that fails, a refused signature and checksum, and --host with stand-ins for ssh, scp and
 # sudo. Then backup.sh with a stand-in for pg_dump. Needs b3sum and minisign. Deletes only the scratch
 # folder it made.
 set -eu
@@ -82,6 +82,37 @@ fi
 grep -q "0.3.0 didn't answer /healthz in time; rolled back to 0.2.0" "$scratch/rollback.err" ||
     fail "the rollback message doesn't name both releases: $(cat "$scratch/rollback.err")"
 in_use 0.2.0
+
+# A systemctl that fails at <word> while 0.3.0 is current, as with a unit systemd can't use.
+cat >"$scratch/systemctl" <<'END'
+#!/bin/sh
+echo "$*" >>"$0.log"
+case $(readlink "$KARTRES_DEPLOY_ROOT/opt/kartres-server/current") in
+    releases/0.3.0) [ "$1" != "$FAILS_AT" ] ;;
+esac
+END
+chmod 0755 "$scratch/systemctl"
+for word in daemon-reload restart; do
+    rm -f "$scratch/systemctl.log"
+    if FAILS_AT=$word KARTRES_DEPLOY_SYSTEMCTL="$scratch/systemctl" KARTRES_DEPLOY_HEALTH=true \
+        sh "$here/deploy.sh" --on-server "$scratch/upload-0.3.0" 2>"$scratch/start.err"; then
+        fail "a release whose $word failed was kept"
+    fi
+    grep -q "0.3.0 couldn't be started; rolled back to 0.2.0" "$scratch/start.err" ||
+        fail "a failed $word isn't reported: $(cat "$scratch/start.err")"
+    [ "$(current)" = "releases/0.2.0" ] || fail "a failed $word wasn't rolled back"
+    [ "$(tail -n 1 "$scratch/systemctl.log")" = "restart kartres-server" ] ||
+        fail "the release gone back to wasn't started after a failed $word"
+    in_use 0.2.0
+done
+
+# A check that hangs ends with the wait, not with the check.
+began=$(date +%s)
+if KARTRES_DEPLOY_HEALTH="sleep 60" sh "$here/deploy.sh" --on-server "$scratch/upload-0.3.0" 2>/dev/null; then
+    fail "a check that hangs counted as an answer"
+fi
+[ "$(($(date +%s) - began))" -lt 15 ] || fail "a check that hangs outlasted the wait"
+[ "$(current)" = "releases/0.2.0" ] || fail "a hanging check wasn't rolled back"
 
 # As a release from before its units were kept: going back to it leaves the newer ones.
 rm "$installed/releases/0.2.0/backup.sh" "$installed/releases/0.2.0"/*.service "$installed/releases/0.2.0"/*.timer

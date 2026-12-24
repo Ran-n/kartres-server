@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:49.424475
-#+ Revised: 	2026/12/24 03:25:05.536785
+#+ Revised: 	2026/12/24 14:00:49.245055
 # ------------------------------------------------------------------------------
 
 [package]
@@ -22,7 +22,6 @@ kartres-server-records.workspace = true
 kartres-server-subscriptions.workspace = true
 axum.workspace = true
 time.workspace = true
-futures-util.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.401068
-+ Revised: 	2026/12/24 12:40:00.346878
++ Revised: 	2026/12/24 14:00:48.928748
 -->
 
 # Changelog
@@ -21,6 +21,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - The checks fail on a dependency with a known vulnerability (`cargo audit`).
 - Limit of 20 refused registrations per address in 15 minutes, answered with 429 `too_many_attempts`.
 - Limit of 4 webhook events over 16 KiB read at once; one more answers 503 `busy`, and Stripe sends it again.
+- Limits on large bodies of records: 2 uploads and 4 pages over 32 KiB at once, and a time limit for every body, answered with 503 `busy`.
+- How long deleted accounts stay in the backups, and how to delete them again after restoring one, in the documentation.
 - The rule that a migration stays backward compatible by one release, in the deployment guide.
 
 ### Changed
@@ -32,6 +34,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Limited webhook events to 256 KiB instead of 1 MiB, and refused a call without a signature, or while subscriptions are closed, before reading its body.
 - Counted an IPv6 address as its /64 network in the rate limits, and an IPv4 address written as IPv6 as the same IPv4 address.
 - Refused a taken username before hashing the password.
+- Counted attempts against the rate limits from their start instead of their end, and answered 503 `busy` while those under way could use up a limit.
+- Refused to delete an account with a Stripe customer on a server without Stripe settings, also when it had no subscription.
 
 ### Fixed
 
@@ -44,6 +48,12 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `deploy.sh` ignored `KARTRES_DEPLOY_HEALTH` and `KARTRES_DEPLOY_WAIT` set on the deploying computer.
 - `deploy.sh` left the newer units and `backup.sh` in place after a rollback, and deleted the previous release when the running one was deployed again.
 - `backup.sh` left a half-written `.partial` file after a failed dump.
+- An account deletion in flight while the password was replaced went through with the old password.
+- Callers that hung up early, and bursts of attempts, got past the rate limits.
+- A list in place of a record's time took many times its size in memory.
+- Slow webhook callers could hold every place for large events for ever.
+- `deploy.sh` stopped without going back to the previous release when systemd couldn't start the new one.
+- `deploy.sh` waited for ever on a health check that hung.
 - The API reference said the app tests itself against the `contract/` files, which it never did.
 
 ## [0.1.0] - 2026-12-23

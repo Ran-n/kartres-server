@@ -1,20 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:49.919850
-+ Revised: 	2026/12/23 15:19:49.919850
++ Revised: 	2026/12/24 14:00:49.366022
 */
 
 //! `/v1/records`: the app's append-only training log, sent in batches and read back by cursor.
 
 use axum::Router;
-use axum::extract::{DefaultBodyLimit, State};
-use axum::http::StatusCode;
+use axum::extract::{DefaultBodyLimit, FromRequest, Request, State};
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use kartres_server_api_shared::{ApiError, AppState, Authenticated, Json, LOG, Query, RecordBody};
+use kartres_server_api_shared::{
+    ApiError, AppState, Authenticated, BRIEFLY, Json, LOG, Query, RecordBody, SMALL, download,
+};
 use kartres_server_records::{Appended, BadRecord, MOST_RECORDS, Record};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Value, json};
+
+mod sent;
 
 /// The largest body of records.
 pub const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -30,6 +35,7 @@ pub fn routes() -> Router<AppState> {
 
 #[derive(Deserialize)]
 struct Batch {
+    #[serde(deserialize_with = "sent::records")]
     records: Vec<Sent>,
 }
 
@@ -37,15 +43,15 @@ struct Batch {
 #[derive(Deserialize)]
 struct Sent {
     id: String,
-    #[serde(default)]
-    at: Value,
+    #[serde(default, deserialize_with = "sent::whole_number")]
+    at: Option<i64>,
     event: Option<Box<RawValue>>,
 }
 
 impl Sent {
-    fn check(&self) -> Result<Record, BadRecord> {
+    fn check(self) -> Result<Record, BadRecord> {
         let event = self.event.as_ref().map_or("null", |event| event.get());
-        Record::parse(&self.id, self.at.as_i64(), event)
+        Record::parse(&self.id, self.at, event)
     }
 }
 
@@ -54,8 +60,10 @@ impl Sent {
 async fn append(
     State(state): State<AppState>,
     Authenticated(session): Authenticated,
-    Json(batch): Json<Batch>,
+    request: Request,
 ) -> Result<axum::Json<Value>, ApiError> {
+    let _room = state.rooms.upload(&request).await?;
+    let Json(batch) = Json::<Batch>::from_request(request, &state).await?;
     let sent = batch.records.len();
     if sent > MOST_RECORDS {
         return Err(ApiError::new(
@@ -67,7 +75,8 @@ async fn append(
     if sent == 0 {
         return Err(ApiError::bad_request("Send at least one record."));
     }
-    let records: Result<Vec<Record>, BadRecord> = batch.records.iter().map(Sent::check).collect();
+    let records: Result<Vec<Record>, BadRecord> =
+        batch.records.into_iter().map(Sent::check).collect();
     match state.records.append(session.account, records?).await? {
         Appended::Kept(kept) => {
             tracing::info!(target: LOG, account = session.account.0, sent, kept, "records kept");
@@ -103,7 +112,7 @@ async fn list(
     State(state): State<AppState>,
     Authenticated(session): Authenticated,
     Query(asked): Query<Asked>,
-) -> Result<axum::Json<PageBody>, ApiError> {
+) -> Result<Response, ApiError> {
     let most = MOST_RECORDS as i64;
     let limit = asked.limit.unwrap_or(most);
     if asked.after < 0 || !(1..=most).contains(&limit) {
@@ -111,13 +120,26 @@ async fn list(
             "after is a cursor from an earlier answer, or 0, and limit is 1 to 500.",
         ));
     }
-    let page = state
-        .records
-        .records(session.account, asked.after, limit)
-        .await?;
-    Ok(axum::Json(PageBody {
-        records: RecordBody::all(page.records)?,
-        next: page.next,
-        more: page.more,
-    }))
+    let read = || async {
+        let page = state
+            .records
+            .records(session.account, asked.after, limit)
+            .await?;
+        let body = PageBody {
+            records: RecordBody::all(page.records)?,
+            next: page.next,
+            more: page.more,
+        };
+        let text = serde_json::to_string(&body).map_err(ApiError::internal)?;
+        Ok((text, ()))
+    };
+    let (page, ()) = state.rooms.page(BRIEFLY, read).await?;
+    let json = (header::CONTENT_TYPE, "application/json");
+    if page.text.len() <= SMALL {
+        return Ok(([json], page.text).into_response());
+    }
+    let length = page.text.len();
+    let body = download(move |reader| async move { reader.send(page).await });
+    let headers = [(header::CONTENT_LENGTH, length.to_string())];
+    Ok(([json], headers, body).into_response())
 }

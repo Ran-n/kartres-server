@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:52.645526
-+ Revised: 	2026/12/24 03:25:05.877292
++ Revised: 	2026/12/24 14:00:49.785546
 */
 
 //! The account service's composition root: settings, logging, wiring the stores and services into
@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kartres_server_accounts::{AccountStore, Clock, SESSION_LIFETIME};
-use kartres_server_api_shared::{AppState, Billing, Limits};
+use kartres_server_api_shared::{AppState, Billing, Limits, Rooms};
 use kartres_server_database::Database;
 use kartres_server_passwords::Argon2Crypto;
 use kartres_server_stripe::Stripe;
@@ -57,6 +57,7 @@ pub fn state(database: Database, setup: Setup) -> Result<AppState, String> {
         crypto: Arc::new(crypto),
         clock: setup.clock,
         limits: Arc::new(Limits::default()),
+        rooms: Arc::new(Rooms::default()),
         max_accounts: setup.max_accounts,
     })
 }

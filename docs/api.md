@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:20:01.512181
-+ Revised: 	2026/12/24 12:40:19.485232
++ Revised: 	2026/12/24 14:00:50.829328
 -->
 
 # Kartres server API
@@ -15,6 +15,11 @@ seconds.
 **Browsers.** Every answer carries `Access-Control-Allow-Origin: *` and exposes `Retry-After`; preflights are answered
 on every route and allow `Authorization`, `Content-Type` and `If-Match`. Requests are let in by the bearer token, never
 by a cookie.
+
+**Large and slow bodies.** A body has 30 seconds to come or go, and one more for every 16 KiB. The server holds few large
+bodies at once: 2 uploads and 4 pages of records over 32 KiB. One more waits up to 5 seconds and then gets 503 `busy`:
+send it again later. Smaller ones never wait for that. An export waits up to 3 minutes for each
+page instead, and is then cut off. A page not taken in time is cut off, so it isn't valid JSON.
 
 ## Errors
 
@@ -50,7 +55,7 @@ Every error has the same shape, with a `snake_case` code to act on and a sentenc
 | 428 | `revision_required` | Saving preferences without `If-Match` |
 | 429 | `too_many_attempts` | A rate limit; `Retry-After` says how many seconds to wait |
 | 500 | `internal` | A fault on the server (logged) |
-| 503 | `busy` | Too many password checks waiting, or too many large webhook events at once; try again in a moment |
+| 503 | `busy` | Too many password checks waiting, or too many large bodies at once, or one that came too slowly; try again in a moment |
 | 503 | `unavailable` | The database doesn't answer |
 | 503 | `subscriptions_closed` | This server has no Stripe settings |
 | 503 | `payments_unavailable` | Stripe doesn't answer; nothing was changed |
@@ -111,7 +116,9 @@ Sign in: `{"username", "password", "device_name"}` → 201 `{"token", "account"}
 
 A wrong password and an unknown username both give 401 `wrong_credentials` after the same work. After 5 failures for
 a name, or 20 from an address, in 15 minutes: 429 with `Retry-After`. A success clears the name's failures.
-What can't be a username counts for the address only. In every limit, an IPv6 address counts as its /64 network. If the
+What can't be a username counts for the address only. In every limit, an IPv6 address counts as its /64 network.
+An attempt counts from its start, so one given up halfway counts as a failure; a success, a 503 or a fault takes it back.
+While attempts still under way could use up the limit, one more answers 503 `busy`. If the
 password is changed while it is being checked, the answer is that of a wrong one.
 
 ### `DELETE /v1/sessions/current`
@@ -146,10 +153,15 @@ session that ended meanwhile, and nothing is changed then.
 
 ### `DELETE /v1/account`
 
-Bearer, `{"password"}` → 204. The account and every row of it are deleted.
+Bearer, `{"password"}` → 204. The account and every row of it are deleted. The server's nightly backups keep what they
+held until they are replaced, up to 14 nights later. A wrong password, or one replaced meanwhile: 401
+`wrong_credentials`, counted like a failed sign-in.
 
 A paid subscription is cancelled at Stripe first, at once and without a refund, and the customer is deleted there. If
-Stripe can't be reached: 503 `payments_unavailable`, and nothing is deleted here. Ask again later.
+Stripe can't be reached: 503 `payments_unavailable`, and nothing is deleted here. Ask again later. If the password is
+replaced while Stripe is answering, the call gets 401 and the account stays, but its subscription has ended. The same 503
+holds on a server that has lost its Stripe settings, for any account that ever opened a payment page: its customer
+at Stripe couldn't be deleted.
 
 ### `GET /v1/account/export`
 
@@ -229,8 +241,9 @@ For Stripe only: `checkout.session.completed` and `customer.subscription.created
 `Stripe-Signature`. Each makes the server ask Stripe for the customer's subscriptions and keep what is true now, so
 events may come twice or out of order. 200 also for events about nothing here; 503 makes Stripe send it again.
 
-A call without a signature, or while subscriptions are closed, is refused before its body is read. An event is at most
-256 KiB; 4 of more than 16 KiB are read at once, and one more answers 503 `busy`.
+A call that takes over 10 seconds to send its body answers 503 `busy`. A call without a signature, or while
+subscriptions are closed, is refused before its body is read. An event is at most 256 KiB; 4 of more than 16 KiB are
+read at once, and one more answers 503 `busy`.
 
 ### `GET /subscription/done`
 

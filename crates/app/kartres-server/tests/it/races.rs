@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/24 12:20:55.285261
-+ Revised: 	2026/12/24 12:30:26.254879
++ Revised: 	2026/12/24 14:00:50.126986
 */
 
 //! A password that is replaced while a request that used it is still running: whatever the request
@@ -10,11 +10,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use kartres_server_accounts::{
     AccountId, AccountStore, Clock, Credentials, Crypto, CryptoError, CryptoFuture, DeviceName,
     NewSession, Password, RecoveryCode, SessionId, SessionRow, StoreError, Token, Username,
 };
+use serde_json::json;
 use sqlx::{Connection, PgConnection};
 
 use crate::support::{Answer, NEW_PASSWORD, PASSWORD, Service, code};
@@ -157,4 +158,35 @@ async fn integration_an_overtaken_request_answers_as_for_a_wrong_password() {
     .await;
     refused(&service.change_password(&token, NEW_PASSWORD).await);
     assert_eq!(stored(&service).await.password_hash, "replaced");
+}
+
+#[tokio::test]
+async fn integration_an_account_is_deleted_only_with_the_checked_hash() {
+    let service = Service::start().await;
+    service.register("someone").await;
+    let account = stored(&service).await;
+    let store = &service.database;
+    let late = store.delete_account(account.account, "an older hash").await;
+    assert_eq!(late, Ok(false));
+    assert_eq!(service.rows("accounts").await, 1);
+    let right = store.delete_account(account.account, &account.password_hash);
+    assert_eq!(right.await, Ok(true));
+    assert_eq!(service.rows("accounts").await, 0);
+}
+
+#[tokio::test]
+async fn integration_an_overtaken_deletion_never_reaches_stripe() {
+    let mut service = Service::with_stripe().await;
+    let token = service.subscriber("someone").await;
+    let url = service.db.url.clone();
+    service.restart(|state| state.crypto = Arc::new(Overtaken(url)));
+    let before = service.stripe().calls().len();
+    let call = service.call(Method::DELETE, "/v1/account").token(&token);
+    let answer = call.json(json!({"password": PASSWORD})).send().await;
+    assert_eq!(
+        (answer.status, code(&answer)),
+        (StatusCode::UNAUTHORIZED, "wrong_credentials")
+    );
+    assert_eq!(service.stripe().calls().len(), before);
+    assert_eq!(service.rows("accounts").await, 1);
 }

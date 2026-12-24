@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:52.135689
-#+ Revised: 	2026/12/24 03:25:05.838652
+#+ Revised: 	2026/12/24 14:00:49.726596
 # ------------------------------------------------------------------------------
 
 [package]
@@ -38,6 +38,7 @@ tracing-subscriber.workspace = true
 [dev-dependencies]
 kartres-server-records.workspace = true
 data-encoding.workspace = true
+futures-util = { workspace = true, features = ["alloc"] }
 hmac.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

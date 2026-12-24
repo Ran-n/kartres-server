@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.748691
-+ Revised: 	2026/12/24 12:40:17.745668
++ Revised: 	2026/12/24 14:00:50.483307
 */
 
 //! Stripe's webhook: forged and repeated calls, events out of order, and Stripe not answering.
@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use axum::body::Body;
 use axum::http::{Method, StatusCode};
+use futures_util::future::join_all;
 use http_body_util::{BodyExt, Full};
 use kartres_server_accounts::Clock;
 use kartres_server_api_shared::LARGE_EVENTS;
@@ -19,7 +20,7 @@ use time::Duration;
 
 use crate::stripe::{Mood, WEBHOOK_SECRET, event, signature};
 use crate::subscriptions::checkout;
-use crate::support::{Service, code};
+use crate::support::{Service, code, stalled};
 
 const UPDATED: &str = "customer.subscription.updated";
 
@@ -235,4 +236,30 @@ async fn integration_only_a_few_large_events_are_held_at_once() {
     assert_eq!(service.webhook(&small).await.status, StatusCode::OK);
     drop(rooms);
     assert_eq!(service.webhook(&large).await.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn integration_slow_callers_lose_their_places_for_large_events() {
+    let mut service = Service::with_stripe().await;
+    let mut billing = None;
+    service.restart(|state| billing = state.billing.clone());
+    let billing = billing.unwrap();
+    let slow = |_| {
+        let call = service.call(Method::POST, "/v1/stripe/webhook");
+        let call = call.header("stripe-signature", "t=1,v1=00");
+        call.raw(stalled()).send()
+    };
+    let calls = join_all((0..LARGE_EVENTS).map(slow));
+    let full = async {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        assert!(billing.room_for_large_event().is_err());
+    };
+    let (answers, ()) = tokio::join!(calls, full);
+    for answer in answers {
+        assert_eq!(
+            (answer.status, code(&answer)),
+            (StatusCode::SERVICE_UNAVAILABLE, "busy")
+        );
+    }
+    assert!(billing.room_for_large_event().is_ok());
 }

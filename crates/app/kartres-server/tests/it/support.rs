@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.668385
-+ Revised: 	2026/12/24 03:25:06.282267
++ Revised: 	2026/12/24 14:00:50.293501
 */
 
 //! The service as the tests run it, on a scratch database and a clock that stands still.
@@ -25,7 +25,7 @@ use crate::subscriptions::checkout;
 mod call;
 mod scratch;
 
-pub use call::{Answer, Call, answer, code};
+pub use call::{Answer, Call, answer, code, stalled};
 pub use scratch::{FakeClock, ScratchDb};
 
 /// The service on a scratch database.

@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:52.007960
-+ Revised: 	2026/12/24 12:40:14.513395
++ Revised: 	2026/12/24 14:00:49.676329
 */
 
 //! `POST /v1/stripe/webhook`: Stripe says something changed, and the server asks Stripe what is true
 //! now. So events that come twice, late or out of order all end in the same state.
 
+use std::time::Duration;
+
 use axum::body::HttpBody;
 use axum::extract::{FromRequest, Request, State};
 use axum::http::StatusCode;
-use kartres_server_api_shared::{ApiError, AppState, Billing, LOG, RawBody, refresh};
+use kartres_server_api_shared::{ApiError, AppState, Billing, LOG, RawBody, refresh, within};
 use kartres_server_subscriptions::{BadSignature, CustomerId, customer_of};
 
 use crate::billing;
@@ -19,6 +21,8 @@ const SIGNATURE: &str = "stripe-signature";
 /// A body over this size, or of no stated size, takes one of the few places for large ones. Stripe's
 /// events are nearly always smaller.
 const LARGE: u64 = 16 * 1024;
+/// A body gets this long, so that nobody holds a place for ever; Stripe sends at once.
+const PATIENCE: Duration = Duration::from_secs(10);
 
 /// 200 once the state is stored, and for anything that isn't about an account here. A failure answers
 /// 503, and Stripe sends the event again.
@@ -62,7 +66,7 @@ async fn signed_customer(
     } else {
         None
     };
-    let RawBody(body) = RawBody::from_request(request, state).await?;
+    let RawBody(body) = within(PATIENCE, RawBody::from_request(request, state)).await?;
     billing
         .webhook
         .check(&signature, &body, state.clock.now())

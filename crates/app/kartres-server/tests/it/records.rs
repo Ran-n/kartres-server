@@ -1,17 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.283279
-+ Revised: 	2026/12/24 12:40:16.671806
++ Revised: 	2026/12/24 14:00:50.169967
 */
 
 //! The training log: sending again, what is refused, and reading by cursor. Writers at once are in
 //! `writers.rs`.
 
 use axum::http::{Method, StatusCode};
+use futures_util::future::join_all;
+use kartres_server_api_shared::{SENDING, UPLOADS};
 use serde_json::{Value, json};
 use sqlx::{Connection, PgConnection};
 
-use crate::support::{Answer, Service, code};
+use crate::support::{Answer, Service, answer, code, stalled};
 
 pub fn id(number: u32) -> String {
     format!("0193f0a0-7c4e-7000-8000-{number:012x}")
@@ -247,4 +249,81 @@ pub async fn read_all(service: &Service, token: &str, limit: u32) -> Vec<String>
             return ids;
         }
     }
+}
+
+/// Fills the only account's log with `count` records of 60 KB.
+async fn send_large(service: &Service, token: &str, count: u32) {
+    let event = json!({"k": "x".repeat(60_000)});
+    let batch = (0..count).map(|n| json!({"id": id(n), "at": 1, "event": event}));
+    let answer = send(service, token, batch.collect()).await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+}
+
+#[tokio::test]
+async fn integration_readers_that_stop_keep_no_small_sync_waiting() {
+    let service = Service::start().await;
+    let (token, _) = service.register("someone").await;
+    send_large(&service, &token, 30).await;
+    let read = || {
+        let call = service.call(Method::GET, "/v1/records").token(&token);
+        call.response()
+    };
+    let mut stopped = Vec::new();
+    for _ in 0..SENDING {
+        stopped.push(read().await);
+    }
+    let over = answer(read().await).await;
+    assert_eq!(
+        (over.status, code(&over)),
+        (StatusCode::SERVICE_UNAVAILABLE, "busy")
+    );
+    let news = service.get("/v1/records?after=30", &token).await;
+    assert_eq!(news.body["more"], false);
+    // One that goes on after all gets the whole page, as long as its headers said.
+    let whole = answer(stopped.pop().unwrap()).await;
+    assert_eq!(whole.body["next"], 30);
+    let length = whole.headers["content-length"].to_str().unwrap();
+    assert_eq!(length, whole.bytes.len().to_string());
+    drop(stopped);
+    assert_eq!(read().await.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn integration_uploads_that_stop_keep_no_small_sync_waiting() {
+    let service = Service::start().await;
+    let (token, _) = service.register("someone").await;
+    let upload = |body| {
+        let call = service.call(Method::POST, "/v1/records").token(&token);
+        call.header("content-type", "application/json")
+            .raw(body)
+            .send()
+    };
+    let stopped = join_all((0..UPLOADS).map(|_| upload(stalled())));
+    let others = async {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        let small = send(&service, &token, records(0..2)).await;
+        assert_eq!(small.body, json!({"kept": 2}));
+        let over = upload(stalled()).await;
+        assert_eq!(
+            (over.status, code(&over)),
+            (StatusCode::SERVICE_UNAVAILABLE, "busy")
+        );
+    };
+    tokio::select! {
+        _ = stopped => panic!("a stalled upload was answered"),
+        () = others => {}
+    }
+    send_large(&service, &token, 30).await;
+}
+
+#[tokio::test]
+async fn integration_a_list_for_a_time_is_refused_by_its_id() {
+    let service = Service::start().await;
+    let (token, _) = service.register("someone").await;
+    let zeros = vec![0; 100_000];
+    let sent = json!({"id": id(7), "at": zeros, "event": {}});
+    let answer = send(&service, &token, vec![sent]).await;
+    assert_eq!(code(&answer), "bad_record");
+    let message = answer.body["error"]["message"].as_str().unwrap();
+    assert!(message.contains(&id(7)), "{message}");
 }

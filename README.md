@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.678325
-+ Revised: 	2026/12/24 12:40:01.945715
++ Revised: 	2026/12/24 14:00:49.009491
 -->
 
 <div align="center">
@@ -80,6 +80,7 @@ An account that pays through Stripe is left alone by both.
 - **No email, no real name.** An account is a username, a password hash and what the app sends.
 - **Training is kept as sent and never read** by the server.
 - **Stripe gets the account's number and nothing else** from here; what you type on its pages stays with Stripe.
+- **Deleting an account** deletes every row of it at once; the nightly backups made before keep it for up to 14 nights.
 - **Logs** hold account numbers, never usernames, addresses or secrets.
 
 ---

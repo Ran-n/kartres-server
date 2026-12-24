@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:49.096652
-+ Revised: 	2026/12/23 15:19:49.096652
++ Revised: 	2026/12/24 14:00:49.127403
 */
 
 //! The account routes under `/v1`, and `/healthz`.
 
 mod account;
+mod attempts;
 mod bodies;
-mod failures;
 mod register;
 mod sessions;
 mod sign_in;

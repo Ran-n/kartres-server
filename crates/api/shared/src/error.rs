@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:50.742861
-+ Revised: 	2026/12/23 15:19:50.742861
++ Revised: 	2026/12/24 14:00:49.496936
 */
 
 //! The one error answer: `{"error": {"code": "<snake_case>", "message": "<sentence>"}}`.
 
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use kartres_server_accounts::{CryptoError, RetryAfter, RuleError, StoreError};
+use kartres_server_accounts::{CryptoError, Refused, RetryAfter, RuleError, StoreError};
 use kartres_server_preferences::DocumentError;
 use kartres_server_records::BadRecord;
 use kartres_server_subscriptions::PaymentError;
@@ -77,6 +77,11 @@ impl ApiError {
         )
     }
 
+    /// No room for the request now, or it took too long to come.
+    pub fn busy() -> Self {
+        CryptoError::Busy.into()
+    }
+
     pub fn unavailable() -> Self {
         Self::new(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -132,6 +137,15 @@ impl From<CryptoError> for ApiError {
             CryptoError::Failed(reason) => {
                 Self::internal(format!("password hashing failed: {reason}"))
             }
+        }
+    }
+}
+
+impl From<Refused> for ApiError {
+    fn from(refused: Refused) -> Self {
+        match refused {
+            Refused::Wait(retry) => Self::too_many(retry),
+            Refused::Undecided => Self::busy(),
         }
     }
 }

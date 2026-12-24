@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:20:02.880944
-#+ Revised: 	2026/12/24 12:40:19.849975
+#+ Revised: 	2026/12/24 14:00:51.003872
 # ------------------------------------------------------------------------------
 
 # Deploys a release of the service to a Linux server, keeping the previous one to go back to.
@@ -12,12 +12,13 @@
 # copies the binary, its .b3 and .minisig, this script, the units and backup.sh to the host, then runs
 #   deploy.sh --on-server <folder>
 # there with sudo. That checks the BLAKE3 sum and the signature, installs the binary beside the old
-# one, switches, restarts, waits for /healthz and switches back when it doesn't answer in time. Each
+# one, switches, restarts, waits for /healthz and switches back when it doesn't start or answer in time. Each
 # release keeps its units and backup.sh beside its binary, so going back brings those back too.
 #
 # Set on your computer or on the server, these change how the new release is checked:
-#   KARTRES_DEPLOY_HEALTH     the health check (default: curl -fsS -o /dev/null http://127.0.0.1:8092/healthz)
-#   KARTRES_DEPLOY_WAIT       seconds to wait for it (default: 30)
+#   KARTRES_DEPLOY_HEALTH     the health check (default: curl -fsS --max-time 3 -o /dev/null
+#                             http://127.0.0.1:8092/healthz); one that takes over 10 s counts as failed
+#   KARTRES_DEPLOY_WAIT       seconds until the release must have answered (default: 30)
 # On the server only, these change where and how (the tests use them):
 #   KARTRES_DEPLOY_ROOT       prefix for every installed path (default: empty, so /opt, /etc)
 #   KARTRES_DEPLOY_SYSTEMCTL  the systemctl command (default: systemctl)
@@ -116,16 +117,28 @@ switch_to() {
 
 healthy() {
     wait=${KARTRES_DEPLOY_WAIT:-30}
-    check=${KARTRES_DEPLOY_HEALTH:-curl -fsS -o /dev/null http://127.0.0.1:8092/healthz}
-    waited=0
-    while [ "$waited" -lt "$wait" ]; do
-        if sh -c "$check" >/dev/null 2>&1; then
+    check=${KARTRES_DEPLOY_HEALTH:-curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8092/healthz}
+    deadline=$(($(date +%s) + wait))
+    while :; do
+        if timeout -k 1 "$(seconds_until "$deadline")" sh -c "$check" >/dev/null 2>&1; then
             return 0
         fi
+        [ "$(date +%s)" -lt "$deadline" ] || return 1
         sleep 1
-        waited=$((waited + 1))
     done
-    return 1
+}
+
+# How long one check may take: until <deadline>, but from 1 to 10 seconds.
+seconds_until() {
+    left=$(($1 - $(date +%s)))
+    [ "$left" -ge 1 ] || left=1
+    [ "$left" -le 10 ] || left=10
+    echo "$left"
+}
+
+# Has systemd read the units and start the service. Fails when either fails.
+restart() {
+    $systemctl daemon-reload && $systemctl restart "$service"
 }
 
 # Deletes every release but <keep> and <previous>.
@@ -150,21 +163,22 @@ on_server() {
     install_release "$asset" "$folder" "$release" "$root"
     use_support_files "$root" "$release"
     switch_to "$root" "$release"
-    $systemctl daemon-reload
-    $systemctl restart "$service"
-    if healthy; then
+    if ! restart; then
+        problem="couldn't be started"
+    elif ! healthy; then
+        problem="didn't answer /healthz in time"
+    else
         # Deployed again, the running release isn't its own predecessor: the real one stays.
         [ "$previous" = "$release" ] || prune "$root" "$release" "$previous"
         echo "deploy.sh: $release is running"
         return 0
     fi
-    [ -n "$previous" ] || fail "$release didn't answer and there is no earlier release"
-    [ "$previous" != "$release" ] || fail "$release didn't answer; it was the current release already, so nothing was rolled back"
+    [ -n "$previous" ] || fail "$release $problem and there is no earlier release"
+    [ "$previous" != "$release" ] || fail "$release $problem; it was the current release already, so nothing was rolled back"
     use_support_files "$root" "$previous"
     switch_to "$root" "$previous"
-    $systemctl daemon-reload
-    $systemctl restart "$service"
-    fail "$release didn't answer /healthz in time; rolled back to $previous"
+    restart || fail "$release $problem; $previous is current again, but couldn't be started either"
+    fail "$release $problem; rolled back to $previous"
 }
 
 case "${1:-}" in

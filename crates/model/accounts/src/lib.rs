@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:54.949801
-+ Revised: 	2026/12/23 15:19:54.949801
++ Revised: 	2026/12/24 14:00:50.560869
 */
 
 //! The rules of a Kartres account: what a username, password, token and recovery code may be, when a
@@ -18,7 +18,7 @@ mod store;
 mod username;
 
 pub use device::DeviceName;
-pub use limits::{Limiter, RetryAfter, Window};
+pub use limits::{Limiter, Refused, RetryAfter, Window};
 pub use password::Password;
 pub use secrets::{RecoveryCode, SecretHash, Token};
 pub use services::{Clock, Crypto, CryptoError, CryptoFuture};

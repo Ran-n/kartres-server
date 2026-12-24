@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/23 15:19:48.814142
-#+ Revised: 	2026/12/23 15:19:48.814142
+#+ Revised: 	2026/12/24 14:00:49.048459
 # ------------------------------------------------------------------------------
 
 [package]
@@ -20,6 +20,7 @@ kartres-server-api-shared.workspace = true
 kartres-server-subscriptions.workspace = true
 axum.workspace = true
 serde.workspace = true
+time.workspace = true
 tracing.workspace = true
 
 [lints]

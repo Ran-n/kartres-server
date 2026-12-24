@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:53.688768
-+ Revised: 	2026/12/24 12:40:15.093443
++ Revised: 	2026/12/24 14:00:49.870965
 */
 
 //! Deleting an account that pays: Stripe first, and nothing at all when Stripe can't be reached.
@@ -137,6 +137,20 @@ async fn integration_a_customer_who_never_paid_is_deleted_at_stripe_too() {
 async fn integration_a_server_that_lost_its_stripe_settings_keeps_who_still_pays() {
     let mut service = Service::with_stripe().await;
     let token = service.subscriber("someone").await;
+    service.without_stripe();
+    let answer = delete(&service, &token).await;
+    assert_eq!(
+        (answer.status, code(&answer)),
+        (StatusCode::SERVICE_UNAVAILABLE, "payments_unavailable")
+    );
+    assert_eq!(service.rows("accounts").await, 1);
+}
+
+#[tokio::test]
+async fn integration_a_server_that_lost_its_stripe_settings_keeps_who_has_a_customer_there() {
+    let mut service = Service::with_stripe().await;
+    let (token, _) = service.register("someone").await;
+    checkout(&service, &token, "en").await;
     service.without_stripe();
     let answer = delete(&service, &token).await;
     assert_eq!(
