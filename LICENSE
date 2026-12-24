@@ -1,5 +1,5 @@
 PayBack License (PBL)
-Version 2.0
+Version 2.1
 
 Copyright (c) 2026 Ran# <ran.hash@proton.me>
 
@@ -22,9 +22,8 @@ DEFINITIONS
     The original author of the project, as identified in the CONTRIBUTORS
     file. The Founder holds 100% of ownership rights unless explicitly
     transferred under the terms of this license. The Founder may operate
-    under a pseudonym; their legal identity is recorded in the CONTRIBUTORS
-    file under the Name field and may be disclosed to establish authorship
-    in legal proceedings.
+    under a pseudonym; how their legal identity is recorded or proven is
+    set out in clause 5.
 
 "Contributor"
     Any person who has made a meaningful contribution — defined as
@@ -68,13 +67,15 @@ DEFINITIONS
 
 "Floor"
     A minimum percentage of ownership or revenue that is guaranteed to a
-    party and cannot be diluted by the addition of new contributors. Floors
-    are recorded in the CONTRIBUTORS file using the [x%] notation.
+    party. It cannot be diluted by the addition of new contributors, and it
+    can be lowered only as clause 7a allows. Floors are recorded in the
+    CONTRIBUTORS file using the [x%] notation.
 
 "Undiluted Share"
     A revenue share or ownership percentage that is locked and exempt from
-    dilution when new contributors are added. Recorded explicitly in the
-    CONTRIBUTORS file.
+    dilution when new contributors are added. It is recorded in the
+    CONTRIBUTORS file as a share whose floor equals the whole share, for
+    example 12% [12%].
 
 "Dilutable Share"
     A revenue share or ownership percentage that is reduced proportionally
@@ -82,27 +83,30 @@ DEFINITIONS
 
 "Distributable Pool (Revenue)"
     The portion of revenue available for distribution among contributors.
-    Calculated as: 100% minus the Founder's revenue floor, minus the sum
-    of all undiluted revenue shares.
+    Calculated as: 100% minus the sum of all revenue floors, the Founder's
+    included. An undiluted share counts as a floor equal to the whole share.
 
 "Distributable Pool (Ownership)"
     The portion of ownership available for distribution among contributors.
-    Calculated as: 100% minus the Founder's ownership floor, minus the sum
-    of all undiluted ownership shares.
+    Calculated as: 100% minus the sum of all ownership floors, the Founder's
+    included. An undiluted share counts as a floor equal to the whole share.
 
 "Quorum"
     The minimum participation requirement for a valid vote. Quorum is met
     when owners holding at least 50% of total ownership have cast a ballot
-    (YES, NO, ABSTAIN, or EXCUSED). An owner who is automatically marked
-    ABSENT has not cast a ballot and does not count toward quorum. ABSENT is
-    recorded by the system after the deadline, not cast by the owner; it
-    carries no participation credit. If the voting window expires without
+    (YES, NO, or ABSTAIN). An owner marked ABSENT or EXCUSED has not cast a
+    ballot and does not count toward quorum; being EXCUSED only spares the
+    owner any penalty. Total ownership leaves out shares held in abeyance
+    and, in the votes where clauses 32, 44, and 46 say so, the share of the
+    owner the vote is about. If the voting window expires without
     quorum being met, the vote is void and must be re-opened. Quorum must be
     met before a resolution can pass.
 
 "Resolution"
-    A vote outcome. A resolution passes when yes votes exceed no votes,
-    with abstentions and excused ballots excluded from the count.
+    A vote outcome. A resolution passes when quorum is met and yes votes
+    exceed no votes, with abstentions excluded from the count. Votes are
+    weighted by ownership percentage. Lowering a floor also needs the
+    consent required by clause 7a.
 
 "Voting Window"
     The period during which owners must cast their ballot. The default
@@ -165,8 +169,7 @@ DEFINITIONS
 
 "Absence Track"
     A per-owner counter tracking votes where the owner was marked ABSENT.
-    A stripping vote may be called against an owner once their absence track
-    reaches 2.
+    It counts double in the Participation Score.
 
     Mid-cycle decrement: each time an owner casts a YES or NO ballot, their
     absence track is decremented by 1 (minimum 0), applied when the vote
@@ -182,8 +185,7 @@ DEFINITIONS
 
 "Abstention Track"
     A per-owner counter tracking votes where the owner voted ABSTAIN.
-    A stripping vote may be called against an owner once their abstention
-    track reaches 4.
+    It counts once in the Participation Score.
 
     Mid-cycle decrement: each time an owner casts a YES or NO ballot, their
     abstention track is decremented by 1 (minimum 0), applied atomically
@@ -207,11 +209,8 @@ DEFINITIONS
     times.
 
     A stripping vote may be called against an owner once their score reaches
-    3, independent of the individual track thresholds defined under Absence
-    Track and Abstention Track. The score threshold is the primary trigger
-    and will typically fire before the individual track thresholds; the
-    individual track thresholds serve as independent fallback triggers in
-    cases where a single type of non-participation dominates.
+    3. This is the only threshold: two absences, three abstentions, or one
+    of each are enough to reach it.
 
     The score of the owner who was the subject of a stripping vote resets
     to zero — together with both their tracks — after that stripping vote
@@ -245,10 +244,9 @@ DEFINITIONS
     modifications and no distribution, is not a fork. The moment any change
     is made to the copied code — regardless of whether that change is
     distributed — the copy becomes a fork and must comply with clause 26.
-    Parties who wish to modify this software must either contribute directly
-    to the original project or obtain an approved legitimate fork via the
-    process defined in clause 26b; private modification outside those paths
-    is not permitted under this license.
+    Anyone may modify this software and share the result for non-commercial
+    purposes on those terms. Governing a fork independently, or entering
+    commercial agreements for it, requires the vote defined in clause 26b.
 
 ─────────────────────────────────────────────────────────────────────────────
 PERMISSIONS
@@ -258,8 +256,9 @@ You are free to:
 
   - Use this software for personal, academic, or non-commercial purposes
   - Study, copy, and modify the source code
-  - Distribute original or modified versions, provided this license is kept
-    intact and all authors listed in CONTRIBUTORS are credited
+  - Distribute original or modified versions for non-commercial purposes,
+    provided this license is kept intact, all authors listed in CONTRIBUTORS
+    are credited, and modified versions follow clauses 26 and 51
 
 ─────────────────────────────────────────────────────────────────────────────
 CONDITIONS
@@ -272,7 +271,7 @@ CONDITIONS
 2. SHARE-ALIKE
    Any fork of this software — including any modified or derived version, as
    defined under the Fork definition — must be released under this same license
-   (PBL v2.0, or any later version approved by a resolution vote of the
+   (PBL v2.1, or any later version approved by a resolution vote of the
    project's ownership holders, provided such later version is a published,
    publicly available revision of PBL issued by the original license author
    or, if the original license author is deceased, by their designated
@@ -304,6 +303,11 @@ CONDITIONS
      - The software is incorporated into a larger product that is sold or
        monetised, and the software's functionality is materially present in
        the value offered to customers
+     - The software, or a product or service that includes it, earns money
+       through advertising, paid placement, or the sale of user data
+     - The software's source code is used to train, fine-tune, or evaluate
+       a machine-learning model that is sold, licensed, or offered as part
+       of a paid product or service
 
    Use is NOT commercial solely because:
      - An employee of a for-profit company uses the software for personal
@@ -311,6 +315,13 @@ CONDITIONS
        or workflow
      - The software is used in academic or non-profit research, even if that
        research is funded by a grant from a for-profit entity
+     - The person or project using it accepts voluntary donations, as long
+       as the donor receives no product, service, or feature in exchange
+
+   The Founder expressly reserves the right to authorise text and data
+   mining of this software for commercial purposes, under Article 67.3 of
+   Spain's Royal Decree-Law 24/2021 and the equivalent rules of other
+   countries.
 
    If your use is commercial, you must contact the Founder (see CONTACT
    section at the end of this license) before deploying and negotiate a
@@ -355,22 +366,31 @@ CONDITIONS
    payment terms; it requires only that a valid commercial agreement
    governing those terms exists before any commercial use begins.
 
+   A commercial agreement is signed by the Founder, or by a Commercial Agent
+   within their recorded scope. It does not need a vote, unless this license
+   says otherwise for a specific case.
+
 ─────────────────────────────────────────────────────────────────────────────
 OWNERSHIP
 ─────────────────────────────────────────────────────────────────────────────
 
 4. COPYRIGHT
-   Copyright remains solely with the Founder regardless of the number or
-   significance of contributions made by others. Contributing to this project
-   does not transfer, share, or diminish the Founder's copyright.
+   The Founder holds the copyright in the original work and in everything
+   they add to it. Each contributor keeps the copyright in the original
+   parts of their own contribution and licenses it on the terms of clause
+   31a. Contributing does not transfer, share, or diminish the Founder's
+   copyright, and holding ownership or a revenue share under this license
+   gives nobody copyright in the work of others.
 
 5. PSEUDONYMITY
    Authors and contributors may operate under a pseudonym. The use of a
    pseudonym does not affect the validity of copyright, ownership, or revenue
-   entitlements established under this license. Legal names are recorded
-   privately in the CONTRIBUTORS file under the Name field and may be
-   disclosed solely for the purpose of establishing identity in legal
-   proceedings. No party is required to disclose their legal identity
+   entitlements established under this license. The CONTRIBUTORS file is
+   usually public, so the Name field may hold either the legal name or the
+   word "withheld". Whoever withholds their name proves their identity,
+   when it matters, by signing a statement with their registered GPG key,
+   and must disclose the name to the parties of a legal proceeding that
+   requires it. No party is required to disclose their legal identity
    publicly.
 
 6. OWNERSHIP PERCENTAGE
@@ -387,9 +407,26 @@ OWNERSHIP
    The Founder is guaranteed a minimum ownership of 30% at all times. This
    is the default floor. The floor cannot be diluted by the addition of
    contributors. It ensures the Founder retains meaningful voting power
-   regardless of how much ownership is shared. The floor may be changed
-   only by resolution vote, and the new value must be recorded in the
-   CONTRIBUTORS file.
+   regardless of how much ownership is shared. The floor may be raised by
+   resolution vote and lowered only as clause 7a allows. The new value must
+   be recorded in the CONTRIBUTORS file.
+
+7a. LOWERING A FLOOR
+   No floor of the Founder, on ownership or on revenue, may be lowered or
+   removed without the Founder's own agreement. Two things are needed: a
+   resolution vote that passes, and a statement by the Founder accepting the
+   new value, signed with their registered GPG key and committed to the vote
+   folder. A YES ballot in a public vote that states the new value counts as
+   that statement.
+
+   The same rule protects a floor or undiluted share granted to a
+   contributor, except when the entitlement itself ends through termination
+   under clause 32 or is corrected under clause 43.
+
+   No other vote, stripping, fork, or version upgrade can have the effect of
+   lowering a floor without this consent. After the holder's death or
+   permanent incapacitation, the consent is given by the confirmed successor
+   to that entitlement.
 
 8. VOTING
    All project decisions are governed by a vote among ownership holders.
@@ -439,8 +476,8 @@ OWNERSHIP
      NO          — against the proposed change
      ABSTAIN     — present but not counted on either side
      ABSENT      — did not vote before the deadline; recorded automatically
-     EXCUSED     — did not vote due to a declared absence; recorded
-                   automatically; no penalty applied
+     EXCUSED     — did not vote due to a declared absence; recorded in a
+                   signed file under clause 23; no penalty applied
 
 ─────────────────────────────────────────────────────────────────────────────
 PATENTS
@@ -458,15 +495,19 @@ PATENTS
    does not extend to any other work or invention by the contributor outside
    the scope of the contribution. Patent holdings follow ownership changes
    automatically — when ownership is transferred via resolution vote, patent
-   holdings adjust accordingly.
+   holdings adjust accordingly. Where the law requires a separate written
+   document for an assignment to be valid or registered, the contributor
+   must sign it on request.
 
 10. PATENT LICENSE TO USERS
     Owners grant all users a non-exclusive, worldwide, royalty-free patent
     license to use the software for non-commercial purposes only, to the
     extent of their patent holdings. No patent license is granted for
     commercial use beyond what is negotiated in a commercial agreement.
-    Enforcement of any patent covering this software requires a majority
-    ownership vote.
+    Enforcement of any patent covering this software requires a resolution
+    vote. Clauses 9 to 11 are the agreement between the joint holders of a
+    patent and apply instead of the default rules of law on joint holding,
+    wherever the law allows such an agreement.
 
 11. NO SUBLICENSING OF PATENTS
     Patent licenses granted under this license are personal and
@@ -480,9 +521,9 @@ REVENUE SHARE
 12. FOUNDER REVENUE FLOOR
     The Founder is guaranteed a minimum revenue share of 30% on every
     commercial agreement. This is the default floor. The floor cannot be
-    diluted by the addition of contributors. The floor may be changed only
-    by resolution vote, and the new value must be recorded in the CONTRIBUTORS
-    file.
+    diluted by the addition of contributors. The floor may be raised by
+    resolution vote and lowered only as clause 7a allows. The new value must
+    be recorded in the CONTRIBUTORS file.
 
 13. CONTRIBUTOR REVENUE SHARE
     Contributors listed in the CONTRIBUTORS file are entitled to a share of
@@ -494,12 +535,27 @@ REVENUE SHARE
     clause 6 for the Founder's unilateral resolution right prior to
     ownership being shared.
 
+13a. PAYMENT TO CONTRIBUTORS
+    Whoever receives a payment under a commercial agreement must pass on each
+    contributor's share within 60 days of receiving it. Shares are those in
+    the CONTRIBUTORS file on the day the payment arrived, applied to the
+    amount received after taxes and payment fees. Sums under 50 euros may be
+    held back until they add up to that amount or the calendar year ends.
+
+    Once per calendar year, each contributor with a revenue share may ask for
+    a written statement of the payments received and how they were divided.
+    It must be delivered within 30 days. Later changes to a share do not
+    affect amounts already received.
+
 14. REVENUE DILUTION
     When a new contributor is added to the distributable revenue pool, their
     share is drawn proportionally from all existing dilutable revenue shares —
     the Founder's revenue above their floor and all non-undiluted contributor
     shares — reducing each in proportion to its current size. Undiluted shares
-    and floors are exempt from this reduction.
+    and floors are exempt from this reduction: a share that reaches its floor
+    stops there, and the rest is drawn from the other dilutable shares. A
+    share larger than the distributable pool cannot be granted. Percentages
+    are kept to two decimals, and any rounding difference goes to the Founder.
 
 15. OWNERSHIP DILUTION
     When ownership is transferred to a contributor via resolution vote, the
@@ -507,7 +563,7 @@ REVENUE SHARE
     ownership shares — the Founder's ownership above their floor and all
     non-undiluted contributor ownership shares — reducing each in proportion
     to its current size. Undiluted ownership shares and floors are exempt from
-    this reduction.
+    this reduction, with the same limits and rounding as in clause 14.
 
 16. CONTRIBUTOR FLOORS AND UNDILUTED SHARES
     A resolution vote may grant any contributor a floor and/or an undiluted
@@ -562,22 +618,22 @@ CONTRIBUTORS FILE
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
      Authoritative record of ownership and revenue shares for this project.
-     Governed by the PayBack License (PBL) v2.0.
+     Governed by the PayBack License (PBL) v2.1.
 
     ──────────────────────────────────────────────────────────────────────────
      LEGEND
     ──────────────────────────────────────────────────────────────────────────
 
      ⁕     founder
-     [x%]  undiluted floor
+     [x%]  floor (equal to the share when the share is undiluted)
 
     ──────────────────────────────────────────────────────────────────────────
      SUMMARY                                    OWNERSHIP    REVENUE
     ──────────────────────────────────────────────────────────────────────────
 
-     ⁕ Founder Pseudonym                        100% [30%]   100% [30%]
-       Contributor Pseudonym                       0%          12% [8%]
-       Contributor Pseudonym                       0%           8%
+     ⁕ Founder Pseudonym                        100% [30%]    80% [30%]
+       First Contributor                           0%          12% [8%]
+       Second Contributor                          0%           8%
 
     ──────────────────────────────────────────────────────────────────────────
      DETAILS
@@ -590,19 +646,29 @@ CONTRIBUTORS FILE
        Email                founder@example.com
        GPG                  AABB CCDD EEFF 0011 2233 4455 6677 8899 AABB CCDD
        Ownership            100% [30%]
-       Revenue              100% [30%]
+       Revenue               80% [30%]
        Commercial-Agent     (optional)
        Successor-Ownership  (optional)
        Successor-Revenue    (optional)
 
-       Contributor Pseudonym
-       Pseudonym            Contributor Pseudonym
+       First Contributor
+       Pseudonym            First Contributor
        Name                 Legal Name
        Role                 Contributor
-       Email                contrib@example.com
+       Email                first@example.com
        GPG                  1122 3344 5566 7788 99AA BBCC DDEE FF00 1122 3344
        Ownership              0%
        Revenue               12% [8%]
+       Successor-Revenue    (optional)
+
+       Second Contributor
+       Pseudonym            Second Contributor
+       Name                 withheld
+       Role                 Contributor
+       Email                second@example.com
+       GPG                  5566 7788 99AA BBCC DDEE FF00 1122 3344 5566 7788
+       Ownership              0%
+       Revenue                8%
        Successor-Revenue    (optional)
 
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -610,14 +676,15 @@ CONTRIBUTORS FILE
     Field definitions:
 
       ⁕           Founder marker
-      [x%]        Undiluted floor — this share cannot be diluted by new
-                  contributors
+      [x%]        Floor — the share cannot be diluted below this value;
+                  a floor equal to the share marks an undiluted share
       SUMMARY     Quick-reference table of all ownership and revenue shares
       DETAILS     Full entry per contributor with contact and GPG key
       Pseudonym   Public identity used in authorship, attribution, and
                   project artifacts; may differ from the legal name
-      Name        Full legal name; used to establish identity in legal
-                  proceedings; may differ from the pseudonym
+      Name        Full legal name, or "withheld" as clause 5 allows; used
+                  to establish identity in legal proceedings; may differ
+                  from the pseudonym
       Role        Founder or Contributor
       Email       Contact address
       GPG         Full GPG key fingerprint used to sign ballots
@@ -625,7 +692,8 @@ CONTRIBUTORS FILE
                   proportional patent holdings; total must equal 100%;
                   bracketed value is the floor
       Revenue     Current revenue share percentage; all values are resolved
-                  — no dynamic placeholders; bracketed value is the floor
+                  — no dynamic placeholders; total must equal 100%;
+                  bracketed value is the floor
       Commercial-Agent     Present only on the Founder's entry. Optional;
                            pseudonym or legal name of the person authorised to
                            negotiate and execute commercial agreements on the
@@ -665,6 +733,13 @@ GOVERNANCE
             <YYYY-MM-DD>_<slug>.seal        (clearsigned; one per vote; updated after each ballot)
             <fingerprint>.tally           (clearsigned; secret votes only; one per voter)
             <fingerprint>.excused         (clearsigned; only if EXCUSED)
+            ...
+          <YYYY-MM-DD>_fork-queued-<slug>.fork   (clearsigned; see clause 26b)
+          <YYYY-MM-DD>_fork-queued-<slug>.void   (clearsigned; see clause 26b)
+        consents/
+          <YYYY-MM-DD>_<slug>/
+            <YYYY-MM-DD>_<slug>.request   (clearsigned; see clause 20a)
+            <fingerprint>.consent         (clearsigned; one per answer)
             ...
         warnings/
           <YYYY-MM-DD>_warning-<absent|abstain>-<pseudonym>.warn
@@ -761,7 +836,46 @@ GOVERNANCE
     defined in clause 21b applies in full. If Secret is no, the vote
     uses the standard public ballot format defined in clause 21.
     The Secret field is fixed at creation and may not be changed after
-    the vote record is first committed.
+    the vote record is first committed. A vote may be opened with Secret: no
+    only after the consent process of clause 20a.
+
+20a. CONSENT TO A PUBLIC VOTE
+    Votes are secret unless the ownership holders have had the chance to
+    object. Whoever wants a public vote must first commit a clearsigned
+    request to:
+      governance/consents/<YYYY-MM-DD>_<slug>/<YYYY-MM-DD>_<slug>.request
+    The request must state the proposer's pseudonym, the subject of the vote,
+    why it should be public, and a UTC timestamp.
+
+    The other owners then have 7 days to answer by committing a clearsigned
+    file to the same folder, stored as:
+      governance/consents/<YYYY-MM-DD>_<slug>/<fingerprint>.consent
+    Its plaintext content must be:
+
+      Pseudonym  <pseudonym>
+      Request    <YYYY-MM-DD>_<slug>
+      Answer     <OK | OBJECT>
+      Timestamp  <YYYY-MM-DD HH:MM:SS UTC>
+
+    The outcome follows these rules:
+
+      - One objection is enough: the vote may only be held in secret, and a
+        public vote on the same subject may not be requested again for 30
+        days. An objection needs no reason.
+      - Silence counts as acceptance. An objection made after the 7 days has
+        no effect, and neither does one made once the vote is open.
+      - A declared absence neither extends the 7 days nor counts as an
+        objection. An absent owner may still answer.
+      - The 7 days end early once every owner has answered OK.
+      - Urgency does not shorten or waive the process, and no category of
+        vote is exempt. A key rotation vote that cannot wait is held in
+        secret.
+      - Not answering carries no participation penalty.
+
+    The public vote must be opened within 30 days of the end of this period,
+    and its Files section must list the request and every answer with their
+    BLAKE3 hashes. A public vote opened without a completed consent process
+    is void. While the Founder holds all ownership, no request is needed.
 
 21. BALLOT FORMAT
     Each owner casts their vote by creating a clearsigned ballot file. The
@@ -871,13 +985,17 @@ GOVERNANCE
       Pseudonym   <pseudonym>
       Vote-on     <YYYY-MM-DD>_<slug>
       Vote-hash   <BLAKE3 hash of the sealed .vote file>
-      Commitment  <BLAKE3(choice || nonce)>
+      Commitment  <BLAKE3 hash of the commitment text>
       Timestamp   <YYYY-MM-DD HH:MM:SS UTC>
 
-    where choice is the literal string YES, NO, or ABSTAIN, and nonce
-    is a secret random value of at least 128 bits, hex-encoded, known
-    only to the voter. The file is produced with gpg --clearsign and
-    stored as:
+    The commitment text is four values in UTF-8, each followed by a single
+    line feed, in this order: the Vote-hash, the voter's key fingerprint
+    without spaces, the choice, and the nonce. The choice is the literal
+    string YES, NO, or ABSTAIN. The nonce is a secret random value of at
+    least 128 bits, hex-encoded in lowercase, known only to the voter.
+    Including the vote and the voter means nobody can copy another owner's
+    commitment and reveal it as their own. The file is produced with
+    gpg --clearsign and stored as:
       governance/votes/<YYYY-MM-DD>_<slug>/<fingerprint>.ballot
 
     After committing their ballot file, the voter must immediately add their
@@ -910,12 +1028,12 @@ GOVERNANCE
     The file is produced with gpg --clearsign using the submitter's
     registered key and stored as:
       governance/votes/<YYYY-MM-DD>_<slug>/<fingerprint>.tally
-    where fingerprint is the submitter's key fingerprint.
+    where fingerprint is the voter's key fingerprint, whoever submits it.
 
     A voter may submit their own tally, or may provide their choice and
     nonce to the vote proposer, who may then submit the tally on their
-    behalf. No owner other than the voter and the proposer may submit
-    a tally on another voter's behalf.
+    behalf. Apart from the substitute described below, no owner other than
+    the voter and the proposer may submit a tally on another voter's behalf.
 
     If the proposer is themselves unable to submit their own tally before
     the reveal window expires — due to incapacitation, key compromise, or
@@ -932,15 +1050,17 @@ GOVERNANCE
     A tally is valid when:
       - The clearsign signature in the .tally file verifies correctly
       - The signing key fingerprint matches the registered GPG key of
-        the submitter (the voter if self-submitted, or the proposer if
-        submitted on behalf)
+        the submitter: the voter if self-submitted, the proposer if
+        submitted on behalf, or the substitute submitter acting for the
+        proposer
       - The Pseudonym field matches an owner who committed a valid
         .ballot file for this vote
       - The Vote-hash field matches the BLAKE3 hash of the sealed .vote
         file as first committed
       - The voter's fingerprint and ballot BLAKE3 hash appear in the outermost
         valid seal layer at the time the voting window closed
-      - BLAKE3(Choice || Nonce) matches the Commitment field in the
+      - The BLAKE3 hash of the commitment text rebuilt from the revealed
+        Choice and Nonce matches the Commitment field in the
         corresponding .ballot file exactly
 
     An owner whose fingerprint appears in the seal at close time but whose
@@ -950,7 +1070,9 @@ GOVERNANCE
     the same mechanics defined in clause 23. This is not an additional
     penalty on top of any absence or abstention already recorded during
     the commitment phase; it applies only if the owner was not already
-    marked ABSENT.
+    marked ABSENT. Withholding a reveal on purpose, after seeing how others
+    voted, in order to change the result is bad-faith governance under
+    clause 32.
 
     The vote is tallied once the reveal window closes or once all
     owners who committed have submitted valid tallies, whichever comes
@@ -995,7 +1117,7 @@ GOVERNANCE
     following the vote. The objection must identify the ballot and state the
     grounds. If the objection is not resolved by agreement, the vote is
     paused and a key-rotation or bad-faith-governance process under clauses
-    42 and 32 respectively must be completed before the vote may resume.
+    44 and 32 respectively must be completed before the vote may resume.
     When a paused vote resumes, the original voting window is extended by
     the duration of the pause; previously cast valid ballots remain in
     effect and owners who have not yet voted may cast their ballot during
@@ -1009,8 +1131,11 @@ GOVERNANCE
     file to the vote folder as:
       governance/votes/<YYYY-MM-DD>_<slug>/<fingerprint>.excused
     The plaintext content must include the owner's pseudonym, the vote slug,
-    the reason (declared absence), and the absence period dates. It is
-    produced with gpg --clearsign using the owner's registered key.
+    the reason (declared absence), and the absence period dates. The absent
+    owner cannot be expected to sign it, so any ownership holder may produce
+    it with gpg --clearsign using their own registered key, citing the
+    notification that declared the absence. The file is named after the
+    absent owner's key fingerprint, whoever signs it.
 
     After each vote, if an owner is marked ABSENT or ABSTAIN, their
     respective track is incremented and a warning file is created at:
@@ -1025,25 +1150,22 @@ GOVERNANCE
       Abstain    <abstention track after incrementing>
       Score      <participation score after incrementing>
 
-    Track thresholds — any of the following enables a stripping vote to
-    be called; none of them mandate it (see "Participation Score" in the
-    Definitions section for the score formula):
-      - Absence track reaches 2
-      - Abstention track reaches 4
-      - Participation score reaches 3
+    Threshold — a stripping vote may be called, but is never mandatory,
+    once an owner's participation score reaches 3 (see "Participation Score"
+    in the Definitions section for the score formula).
 
     Mid-cycle track decrements: when a vote closes, after applying any
     absence or abstention increments for owners who were ABSENT or ABSTAIN,
     any owner who cast a YES or NO ballot in that vote has their absence
     track and abstention track each decremented by 1 (minimum 0 each),
-    atomically and simultaneously. EXCUSED counts as participation for the
-    purpose of decrementing the absence track by 1 (minimum 0) but does not
-    decrement the abstention track and does not increment any track or score.
+    atomically and simultaneously. EXCUSED changes no track: it neither
+    increments nor decrements anything.
     This rule applies uniformly to all owners, including the Founder.
     ABSTAIN and ABSENT ballots do not trigger any decrement.
 
-    Thresholds are prerequisites for calling a stripping vote, not automatic
-    triggers. No action is required until an owner chooses to call one.
+    The threshold is a prerequisite for calling a stripping vote, not an
+    automatic trigger. No action is required until an owner chooses to call
+    one.
     After any stripping vote resolves — regardless of outcome — both tracks
     and the participation score of the owner who was the subject of that
     stripping vote reset to zero immediately. No other owner's tracks or
@@ -1051,12 +1173,12 @@ GOVERNANCE
     full reset.
 
 24. OWNERSHIP STRIPPING
-    Once any threshold defined in clause 23 is reached, any owner may
+    Once the threshold defined in clause 23 is reached, any owner may
     call a vote to strip or reduce the flagged owner's ownership. A
     stripping vote may reduce an owner's ownership percentage down to
     their recorded floor, but never below it. The floor is the absolute
-    minimum that stripping can reach; it cannot be stripped further without
-    a separate resolution vote explicitly modifying the floor under clause 7.
+    minimum that stripping can reach; it cannot be stripped further unless
+    the floor itself is lowered under clause 7a.
 
     A stripping vote concerns ownership only by default. Revenue share is
     not affected unless the vote explicitly states that both ownership and
@@ -1064,8 +1186,12 @@ GOVERNANCE
     both as a permitted exception under clause 20. A vote to strip revenue
     alone, without stripping ownership, may be called at any time by any
     owner as a separate resolution vote — it does not require the ownership
-    stripping thresholds in clause 23 to be met and may target any
-    contributor regardless of their participation track values.
+    stripping threshold in clause 23 to be met and may target any
+    contributor regardless of their participation track values. The vote
+    record must give the reason, and the contributor must receive written
+    notice at least 14 days before the vote opens so that they can answer.
+    No stripping of revenue may go below the contributor's floor or touch
+    amounts already received under clause 13a.
 
     If the stripping vote passes, the flagged owner's ownership is
     redistributed among all remaining owners proportionally to their
@@ -1090,7 +1216,9 @@ GOVERNANCE
     affected owner. Examples of changes that do not qualify and require a
     resolution vote instead: altering any ownership or revenue percentage;
     adding or removing a contributor; modifying any floor or undiluted
-    designation. A notice requires no vote but demands acknowledgement from
+    designation. Where another clause of this license says that something is
+    recorded by Administrative Notice, that clause prevails over these
+    examples. A notice requires no vote but demands acknowledgement from
     all ownership holders.
 
     A notice record must be committed to:
@@ -1099,8 +1227,9 @@ GOVERNANCE
     The notice file must contain:
       - The pseudonym of the affected owner or owners
       - A plain-language description of the factual change being recorded
-      - The proposed updated CONTRIBUTORS file, committed as
-        CONTRIBUTORS.proposed alongside the notice file
+      - If the notice changes the CONTRIBUTORS file, the BLAKE3 hash of the
+        proposed new file, which is committed as CONTRIBUTORS.proposed in the
+        notice folder
       - The date the notice was opened
       - The acknowledgement deadline (minimum 7 days from opening)
 
@@ -1131,9 +1260,8 @@ FORKS AND DERIVATIVES
 
 26. FORK REQUIREMENTS
     Any fork of this software — including any derivative work, as defined
-    under the Fork definition — must be released under this same license
-    (PBL v2.0, or any later version approved by a resolution vote of
-    the fork's ownership holders). A fork that does not carry over the
+    under the Fork definition — must be released under this same license,
+    in the version set by clause 2. A fork that does not carry over the
     inherited CONTRIBUTORS file at creation has no valid license under this
     agreement. Any distribution of such a fork — commercial or not —
     constitutes copyright infringement. The inherited CONTRIBUTORS file is a
@@ -1146,7 +1274,8 @@ FORKS AND DERIVATIVES
 
     A fork that carries over the inherited CONTRIBUTORS file but has not been
     elevated to a legitimate independent project by a resolution vote under
-    clause 26b has no rights of its own under this license. It may not enter
+    clause 26b has no rights of its own under this license. It may be used,
+    modified, and shared for non-commercial purposes, but it may not enter
     commercial agreements, accept contributions, call governance votes, or
     modify its CONTRIBUTORS file independently. All governance of such a fork
     remains subject to the original project's ownership holders and the
@@ -1200,17 +1329,16 @@ FORKS AND DERIVATIVES
     what files it has committed. Actions taken in one independent project —
     including ownership transfers, revenue changes, and waivers — have no
     effect on the other. The original Founder's revenue floor carried
-    into the fork may be waived or reduced only by a resolution vote among
-    the fork's ownership holders, even when the waiver is initiated by the
-    original Founder themselves. The original Founder may propose the waiver,
-    but it takes effect only once the resolution vote passes and the updated
-    CONTRIBUTORS file is committed through the fork's governance process. No
-    unilateral act — including a signed waiver record committed without a
-    passing resolution vote — has any effect on the floor. A waiver in the
+    into the fork may be waived or reduced only with both the original
+    Founder's signed consent, as clause 7a requires, and a resolution vote
+    among the fork's ownership holders. It takes effect once the vote passes
+    and the updated CONTRIBUTORS file is committed through the fork's
+    governance process. Neither the consent nor the vote has any effect on
+    the floor without the other. A waiver in the
     fork does not affect the original Founder's entitlements in the original
     project. A waiver in the original project does not affect the original
     Founder's carried-over floor in the fork. The forker may not reduce or
-    remove the original Founder's floors without such a resolution vote. Any
+    remove the original Founder's floors in any other way. Any
     person wishing to be listed as a contributor in a fork must be added via
     a resolution vote in the fork, subject to the same governance process as
     the original project.
@@ -1275,26 +1403,29 @@ FORKS AND DERIVATIVES
       governance/votes/<YYYY-MM-DD>_fork-queued-<slug>.fork
     The fork record must be clearsigned by the proposer's registered GPG key
     and must include the proposer's pseudonym, the intended fork slug, and a
-    UTC timestamp. From the moment the fork record is committed, no new
-    votes of any kind may be opened by any owner in the original project.
+    UTC timestamp. From the moment the fork record is committed until the
+    fork vote opens, no new votes may be opened by any owner in the original
+    project, except key rotation votes under clause 44.
     Votes already open at the time of queuing proceed to close normally.
-    Once all votes open at the time of queuing have closed, the fork vote
-    opens. If no votes were open at the time of queuing, the fork vote opens
-    immediately upon the fork record being committed. Only one fork record
+    Once they have closed, or at once if there were none, the proposer must
+    open the fork vote within 48 hours, with a vote record, ballot, and seal
+    like any other vote. If they do not, any other owner may open it. If
+    nobody has opened it 14 days after it could have been, the fork record
+    lapses and the queue is lifted. Only one fork record
     may be active at a time; a second fork record committed while a prior
     one is active has no effect and does not create a second fork vote. The
     second proposer must wait until the first fork vote concludes — or the
     first fork record is voided — before committing their own fork record.
     A queued fork record is irrevocable — it cannot be withdrawn or
     cancelled by the proposer or any other owner after it has been committed,
-    except as provided below. The fork vote must be held to conclusion. The
-    fork record constitutes the proposer's opening ballot and their YES
-    vote on the fork.
+    except as provided below. Once opened, the fork vote must be held to
+    conclusion. The fork record commits the proposer to holding the vote; it
+    is not a ballot and does not reveal how they will vote.
 
     Dormancy deadlock: if a fork record has been queued for 90 or more
     consecutive days and no vote has opened because all remaining votes were
     already open at the time of queuing and have still not closed — due to
-    dormancy or any other cause — the fork vote opens automatically at the
+    dormancy or any other cause — the fork vote may be opened from the
     90-day mark regardless of whether prior open votes have closed. Any such
     prior open votes that have not closed by that point are treated as void
     for purposes of unblocking the fork vote only; they continue toward
@@ -1310,17 +1441,15 @@ FORKS AND DERIVATIVES
     signed by each non-proposer ownership holder. The queue is lifted
     immediately upon the last required signature being committed. Voiding
     a fork record constitutes a finding of bad-faith governance against
-    the proposer under clause 32 and the Founder must initiate a
-    termination vote within 60 days. The 30-day per-subject cooldown under
+    the proposer, and the process of clause 32 applies from the date the
+    declaration is committed. The 30-day per-subject cooldown under
     clause 8 applies from the date the void record is committed.
 
     If the proposer becomes unable to act after committing the fork record —
     due to death, permanent incapacitation, key compromise, or any other
-    reason — the irrevocability of the fork record means the vote must
-    proceed to conclusion, not that it lapses. The remaining ownership
-    holders proceed to cast their ballots and the vote resolves on the
-    basis of those ballots alone. The proposer's inability to act further
-    does not void the vote or lift the queue.
+    reason — the fork record does not lapse for that reason alone. Any
+    remaining ownership holder may open the vote in the proposer's place, and
+    it resolves on the basis of the ballots cast.
     If the fork vote fails, the queue is lifted immediately and voting in
     the original project resumes normally. While the fork vote is open,
     new votes may be opened in the original project; any such votes proceed
@@ -1395,9 +1524,9 @@ FORKS AND DERIVATIVES
         explicitly sets a different value.
       - The original Founder's revenue floor in the fork, as defined in
         clause 26, may be reduced or removed only if this fork vote
-        explicitly grants a waiver. A post-fork waiver requires a separate
-        resolution vote in the fork under the mechanics defined in clause 26.
-        Absent an explicit grant, the floor carries over unchanged.
+        explicitly grants a waiver and the original Founder has consented to
+        it as clause 7a requires. A later waiver follows clause 26. Absent an
+        explicit grant and consent, the floor carries over unchanged.
       - All governance artifacts from the original project must be copied
         into the fork's repository under the governance/ folder, preserving
         the full record of how the fork was authorised. This includes all
@@ -1497,11 +1626,14 @@ SUCCESSION
     The successor or heirs must notify the remaining ownership holders and
     update the CONTRIBUTORS file via the standard governance process within
     90 days of the triggering event. For death, the triggering date is the
-    date on which the remaining ownership holders first receive written
-    notification supported by a death certificate or equivalent legal
-    document. For permanent incapacitation, the triggering date is the date
+    date on which any remaining ownership holder first learns of it from a
+    reliable source; that owner must record the date in an Administrative
+    Notice without delay. If the holder was the only owner, it is the date of
+    death. A death certificate or equivalent legal document
+    is needed to complete the succession, not to start the period. For
+    permanent incapacitation, the triggering date is the date
     the physician's certification is presented to the remaining ownership
-    holders. If no notification is received within that period, the
+    holders. If no successor or heir comes forward within that period, the
     ownership percentage and revenue share are held in abeyance under the
     same mechanics defined in clause 26 for inherited owners in forks, until
     a valid successor or heir comes forward. An inherited share held in
@@ -1511,6 +1643,11 @@ SUCCESSION
     share via standard dilution mechanics under clauses 14 and 15. This vote
     may not be called before the 180-day window expires unless all remaining
     ownership holders consent in writing.
+
+    Founder's succession: the Founder's floors pass to the successors
+    together with the ownership and revenue they protect. The Founder's
+    personal privileges under clause 8 — the tie-break and the exemptions
+    from the minimum ownership and the cooldown — are not inherited.
 
     Declined succession: if a designated successor notifies the remaining
     ownership holders in writing that they decline the inheritance before
@@ -1556,7 +1693,9 @@ SUCCESSION
     appointed under clause 45.
 
     Contested or ambiguous entitlements: if the rightful recipient of any
-    entitlement cannot be determined — due to legal dispute, absence of
+    entitlement still cannot be determined once the 180-day abeyance period
+    has ended and no redistribution vote has passed — due to legal dispute,
+    absence of
     heirs, ambiguous or conflicting designations, declination by all named
     successors and heirs, or any other reason — all contested entitlements
     revert to the Founder and are held by the Founder pending resolution by
@@ -1570,8 +1709,8 @@ SUCCESSION
     holders and resolved exclusively by applicable inheritance law or a
     competent legal authority, with no internal default recipient.
 
-    Simultaneous incapacitation of all owners: if all ownership holders
-    are simultaneously deceased or permanently incapacitated such that no
+    No owner left: if the only ownership holder, or all of them at the same
+    time, are deceased or permanently incapacitated such that no
     active owner remains to conduct governance, the following rules apply.
     The last validly committed CONTRIBUTORS file remains the authoritative
     record of ownership and revenue entitlements. All active commercial
@@ -1619,28 +1758,75 @@ CONTRIBUTOR AGREEMENT
          in accordance with the AI-Generated Portion definition and clause 43.
       e) They accept the terms of this license in full, including the
          commercial use and revenue share clauses.
+      f) If they created the contribution as an employee or under a contract,
+         the employer or client has allowed it to be submitted on these terms.
     Submission of a contribution constitutes acceptance of these terms
     without requiring a separate signed agreement.
+
+31a. CONTRIBUTION LICENSE
+    Contributors keep the copyright in their contributions. By submitting a
+    contribution, the contributor grants the Founder a non-exclusive license
+    over it with the following scope:
+
+      - Duration: the full legal term of the rights, irrevocably.
+      - Territory: the whole world.
+      - Uses: reproduction, distribution, communication to the public
+        (including making it available online), and transformation (including
+        translation, adaptation, and combination with other works), in
+        source and compiled form, in any medium and by any means of
+        exploitation known at the time of submission.
+      - Relicensing: the Founder may grant and sell licenses over the
+        contribution, alone or as part of the software, on any terms,
+        including commercial agreements and later versions of the PBL, and
+        those licenses may include the right to sublicense.
+      - Transfer: the license passes to the Founder's successors and may be
+        transferred together with the project.
+
+    Where the law does not let a non-exclusive license be transferred or
+    passed on in this way, the contributor grants the same license directly
+    to whoever succeeds the Founder in the project, and grants each person
+    licensed by the Founder the rights stated in that person's license.
+
+    The contributor grants everyone who receives the software under this
+    license the right to use, study, modify, and share the contribution as
+    this license allows.
+
+    The only payment for this license is the revenue share, if any, recorded
+    for the contributor in the CONTRIBUTORS file. The license continues if
+    the contributor leaves, declines a share, or loses it. Moral rights that
+    the law does not allow to be waived, such as being recognised as the
+    author, remain with the contributor.
+
+    If a formal written document is needed for this license to have full
+    effect in some country, the contributor must sign it on request.
 
 32. CONTRIBUTOR TERMINATION
     If a contributor violates any term of this license — submitting
     contributions that infringe third-party rights, misrepresenting
-    authorship, engaging in bad-faith governance, or any other breach — all
-    rights granted to that contributor under this license are immediately
-    suspended pending a resolution vote. The suspended contributor's voting
-    rights, revenue share, and ownership entitlements recorded in the
-    CONTRIBUTORS file are frozen; suspended revenue is held in escrow and
-    not distributed to any party until the resolution vote concludes.
-    The Founder must initiate a resolution vote to formally remove the
-    contributor and redistribute their shares within 60 days of the
-    earliest of: (a) the date written notice of the violation is delivered
-    to the Founder at the contact address recorded in the CONTRIBUTORS file;
-    (b) the date a governance artifact documenting the violation is committed
-    to the repository; or (c) the date the Founder commits any written
-    acknowledgement of the violation to the repository. If the resolution
-    vote passes, all rights are permanently terminated. If no vote is called
-    within that period, the suspension lapses and all entitlements are
+    authorship, engaging in bad-faith governance, or any other breach — any
+    ownership holder may start a termination process by committing a
+    clearsigned notice to governance/notices/ that states the violation and
+    the evidence for it, and by sending a copy to the contributor.
+
+    From that moment the contributor's revenue share is held in escrow and
+    their shares may not be transferred. Their voting rights continue,
+    except in the vote on their own termination. They have 14 days to answer
+    in writing before that vote may be opened, and the answer must be
+    committed next to the notice.
+
+    Any ownership holder may call the termination vote, within 60 days of
+    the notice; the minimum ownership and cooldown rules of clause 8 do not
+    apply to it. The ownership of the contributor concerned is left out of
+    the ownership snapshot and of the quorum for that vote. If the vote
+    passes, their ownership and future revenue share end and are
+    redistributed under clauses 14 and 15; amounts received by the project
+    before the violation are still owed to them. If the vote fails, or none
+    is called in time, the escrow is released and every entitlement is
     restored.
+
+    This process does not apply to the Founder. Acts of the Founder that
+    breach the governance process are void, and any ownership holder may
+    seek a remedy for them under clause 40.
 
     "Bad-faith governance" includes any of the following acts:
 
@@ -1665,7 +1851,7 @@ CONTRIBUTOR AGREEMENT
          or using any version control operation — including force-push,
          history rewrite, or branch replacement — to alter, remove, or
          obscure any governance artifact or its commit history in the
-         repository.
+         repository, except as clause 42 allows.
 
       f) Misrepresenting the subject or scope of a vote in the vote record
          or slug in order to obtain approval for a decision that would not
@@ -1696,8 +1882,9 @@ ENFORCEMENT
     to the five years preceding the date on which the Founder first received
     written documentation of the violation. This limitation does not apply
     where the violation involved deliberate concealment, fraud, or wilful
-    misrepresentation, in which case no time limit applies to retroactive
-    claims.
+    misrepresentation; in that case the claim reaches back as far as
+    applicable law allows. The Founder may restore the revoked rights in
+    writing, for example as part of a settlement.
 
 34. NO REVENUE THRESHOLD
     There is no minimum revenue threshold for the commercial use requirement.
@@ -1714,9 +1901,10 @@ ENFORCEMENT
     receiving the request. The request may be made at most once per
     calendar year per licensee. If the licensee fails to respond within 30 days
     of receiving the request, or provides a response that omits any required
-    field, the Founder may suspend all rights granted by the commercial
-    agreement and treat the non-response as a commercial violation under
-    clause 33.
+    field, the Founder must send a written reminder. If the statement is
+    still missing or incomplete 14 days later, the Founder may suspend all
+    rights granted by the commercial agreement and treat the failure as a
+    commercial violation under clause 33.
 
     If the Founder is deceased or permanently incapacitated and succession
     is unresolved, the audit right is exercised by the remaining ownership
@@ -1744,8 +1932,9 @@ ENFORCEMENT
         recognised digital signature — by a person with legal authority to
         bind the licensee.
 
-    A statement that omits any required field, or that contains figures the
-    Founder has reasonable grounds to believe are materially inaccurate,
+    If the Founder has reasonable grounds to believe that the figures are
+    materially inaccurate, they may ask for the records behind them. An
+    inaccuracy that the licensee does not explain or correct within 30 days
     may be treated as a commercial violation under clause 33.
 
 36. WAIVER
@@ -1783,10 +1972,9 @@ ENFORCEMENT
     This software is subject to applicable export control laws and
     regulations, including the EU Dual-Use Regulation (EU) 2021/821 and any
     successor legislation. By using, distributing, or deploying this
-    software, each party represents that it is not located in, under the
-    control of, or a national or resident of any country subject to a trade
-    embargo applicable in Spain or the European Union, and that it is not
-    listed on any applicable denied-party or restricted-party list. Any
+    software, each party represents that it is not a person or entity to
+    whom supplying the software is prohibited by sanctions or export
+    controls applicable in Spain or the European Union. Any
     commercial licensee is solely responsible for ensuring that their use
     complies with all applicable export control obligations in their
     jurisdiction. The Founder makes no representation that the software is
@@ -1801,9 +1989,11 @@ ENFORCEMENT
     the right to enforce this license and pursue remedies in any jurisdiction
     where a violation occurs or where the violator operates or holds assets,
     without waiving the right to pursue remedies in any other jurisdiction.
-    Parties who cannot resolve a dispute through good-faith negotiation agree
-    to submit to binding arbitration under the WIPO Arbitration Rules before
-    resorting to litigation. The seat of arbitration shall be Madrid, Spain.
+    Licensees under a commercial agreement, ownership holders, and
+    contributors who cannot resolve a dispute between them or with the
+    Founder through good-faith negotiation agree to settle it by binding
+    arbitration under the WIPO Arbitration Rules. The seat of arbitration
+    shall be Madrid, Spain.
     Proceedings shall be conducted in English unless all parties agree
     otherwise in writing. The number of arbitrators shall be one, unless a
     party requests a three-arbitrator panel within 15 days of the notice of
@@ -1812,6 +2002,13 @@ ENFORCEMENT
     clause limits either party from seeking emergency injunctive or other
     equitable relief from a court of competent jurisdiction to prevent
     irreparable harm pending arbitration.
+
+    Claims for use without a commercial agreement, and any other claim for
+    infringement against someone who is not bound by such an agreement, may
+    be brought directly before the competent courts. Nothing in this license
+    takes away from a consumer the protection of the law of the country
+    where they live, or their right to go to its courts; the arbitration
+    agreement does not bind consumers.
 
 ─────────────────────────────────────────────────────────────────────────────
 SIGNATURES AND LEGAL WEIGHT
@@ -1824,10 +2021,10 @@ SIGNATURES AND LEGAL WEIGHT
     and agree to be bound by the decision being voted on. GPG clearsign
     signatures produced in accordance with this license are intended to serve
     as evidence of consent and may carry probative weight as electronic
-    signatures in applicable legal proceedings. They are not represented as
-    qualified or advanced electronic signatures under the eIDAS Regulation
-    (EU) 910/2014 unless the signing party has separately obtained a
-    certificate meeting the technical requirements of that regulation. The
+    signatures in applicable legal proceedings. They are not qualified
+    electronic signatures under the eIDAS Regulation (EU) 910/2014. Under
+    Article 25(1) of that regulation, an electronic signature may not be
+    refused as evidence only because it is electronic or not qualified. The
     parties agree that GPG signatures produced under this license shall be
     treated as a sufficient form of digital signature for the purposes of
     internal governance and may be admitted as evidence in any arbitral or
@@ -1847,6 +2044,16 @@ SIGNATURES AND LEGAL WEIGHT
     as verifiable through the repository's signed commit history, remains
     the authoritative record regardless of any subsequent tampering.
 
+    Removing leaked data: history may be rewritten to remove credentials,
+    personal data, or content that the law requires to be removed. The
+    rewrite must leave every governance artifact otherwise unchanged and
+    keep authors, dates, and messages. Whoever does it must commit an
+    Administrative Notice that says what kind of data was removed, without
+    repeating it, and lists the old and new identifiers of the latest commit
+    of each branch. Ballots and seals that no longer verify because of the
+    rewrite remain valid if the notice says so and no owner objects on
+    factual grounds.
+
 ─────────────────────────────────────────────────────────────────────────────
 AI-GENERATED CONTRIBUTIONS
 ─────────────────────────────────────────────────────────────────────────────
@@ -1856,7 +2063,10 @@ AI-GENERATED CONTRIBUTIONS
     Definitions section — is not original work of the contributor and does
     not entitle the contributor to any ownership or revenue share on that
     basis. All AI-generated portions of a contribution are deemed to be the
-    Founder's contribution for the purposes of this license.
+    Founder's contribution for the purposes of this license. This is a rule
+    for dividing ownership and revenue; it does not claim that such output is
+    protected by copyright. Any rights the contributor may hold in it are
+    licensed to the Founder under clause 31a.
 
     If a contributor's listing in the CONTRIBUTORS file includes ownership
     or revenue share that was granted wholly or partly on the basis of
@@ -1909,6 +2119,8 @@ GPG KEY ROTATION
         keyserver or committed to the repository) before the vote is opened.
       - Absence and abstention tracking applies to key rotation votes on the
         same basis as any other vote.
+      - The minimum ownership and the cooldowns of clause 8, and the freeze
+        on new votes of clause 26b, do not apply to key rotation votes.
 
     The CONTRIBUTORS file may only be updated with the new GPG fingerprint
     after the vote passes and all artifacts are committed. Until the vote
@@ -1927,7 +2139,9 @@ GPG KEY ROTATION
     from the holder (signed by any means the remaining owners accept as
     authentic) attesting to the compromise and identifying the proposed new key,
     and the affected holder is excused from casting a ballot in that vote — they
-    are not marked ABSENT and their tracks are not incremented. If the vote
+    are not marked ABSENT, their tracks are not incremented, and their
+    ownership is left out of the ownership snapshot and of the quorum for
+    that vote. If the vote
     passes, the CONTRIBUTORS file is updated with the new key. If no other
     owner is willing to call the vote, the affected holder is locked out of
     governance until they recover control of their key or the remaining owners
@@ -1986,6 +2200,52 @@ COMMERCIAL AGENT AND FOUNDER DORMANCY
     through the governance process and has explicitly re-designated the agent.
 
 ─────────────────────────────────────────────────────────────────────────────
+GENERAL PROVISIONS
+─────────────────────────────────────────────────────────────────────────────
+
+47. LANGUAGE
+    The English text of this license is the only binding one. Translations
+    are published to help readers. If a translation and the English text
+    differ, the English text prevails.
+
+48. NOTICES
+    Notices under this license are made in writing. A notice to an ownership
+    holder or contributor is sent to the Email field of their CONTRIBUTORS
+    entry; a notice to a licensee is sent to the address in the commercial
+    agreement. An e-mail counts as delivered on the next day that is not a
+    weekend or public holiday in Madrid, unless the sender learns that it was
+    not delivered. Everyone is responsible for keeping their address current.
+
+49. BREACH BY NON-COMMERCIAL USERS
+    Anyone who breaches this license without using the software commercially
+    loses the rights it grants. Those rights return by themselves if the
+    breach is corrected within 30 days of the person learning of it. A
+    second breach of the same kind within a year ends them until the Founder
+    restores them in writing. People who received the software from someone
+    in breach keep their own rights as long as they comply.
+
+50. LEAVING AND TRANSFERRING A SHARE
+    An ownership holder or contributor may give up all or part of their
+    ownership or revenue share at any time by committing a signed statement.
+    What is given up is redistributed under clauses 14 and 15 and recorded by
+    an Administrative Notice. The statement counts as the consent required
+    by clause 7a.
+
+    A share may be transferred to another person during the holder's life
+    only by a resolution vote. A transfer made in any other way has no effect
+    on the project.
+
+    Leaving does not withdraw contributions already made or the license over
+    them granted in clause 31a.
+
+51. SOURCE OF MODIFIED VERSIONS
+    Whoever distributes a modified version, or lets others use one over a
+    network, must offer those users its complete source code under this
+    license, at no charge beyond the cost of delivery, and must state clearly
+    that the version was modified. A commercial agreement may set different
+    terms.
+
+─────────────────────────────────────────────────────────────────────────────
 DISCLAIMER
 ─────────────────────────────────────────────────────────────────────────────
 
@@ -2017,7 +2277,9 @@ EVEN IF THE AUTHORS HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
 THIS LIMITATION OF LIABILITY APPLIES TO THE FULLEST EXTENT PERMITTED BY
 LAW IN THE APPLICABLE JURISDICTION. SOME JURISDICTIONS DO NOT ALLOW THE
 EXCLUSION OR LIMITATION OF CERTAIN DAMAGES; IN SUCH JURISDICTIONS, LIABILITY
-IS LIMITED TO THE MINIMUM EXTENT REQUIRED BY LAW.
+IS LIMITED TO THE MINIMUM EXTENT REQUIRED BY LAW. NOTHING IN THIS LICENSE
+EXCLUDES LIABILITY THAT CANNOT BE EXCLUDED BY LAW, INCLUDING LIABILITY FOR
+WILFUL MISCONDUCT.
 
 ─────────────────────────────────────────────────────────────────────────────
 CONTACT

@@ -22,6 +22,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- The license is now PBL v2.1; earlier releases stay under v2.0.
 - Recovery codes are read with a 0, 1 or 8 in place of the O, I or B it was copied from: no code has those digits.
 - The Rust checks run on the PC before each push, and every check runs on GitHub only for pull requests, releases and by hand.
 - Times are handled with the `time` crate in place of `chrono`, which is no longer maintained; answers write them in RFC 3339 as before.

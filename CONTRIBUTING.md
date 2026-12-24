@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 15:19:48.482230
-+ Revised: 	2026/12/24 03:21:19.203971
++ Revised: 	2026/12/24 12:40:00.707015
 -->
 
 Thank you for your interest in contributing.
@@ -131,7 +131,7 @@ Commits use a bracketed title line followed by a Conventional Commits body.
 
 ## License
 
-This project is distributed under the [PayBack License (PBL) v2.0](LICENSE).
+This project is distributed under the [PayBack License (PBL) v2.1](LICENSE).
 
 Contributing does not transfer copyright. Non-trivial contributions may entitle contributors to a revenue share, subject to being listed in `CONTRIBUTORS` and a quorum vote among existing contributors.
 
